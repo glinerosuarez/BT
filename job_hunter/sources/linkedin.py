@@ -470,9 +470,15 @@ class LinkedInSource(SourceConnector):
                     continue
                 finally:
                     if query_page is not None:
-                        query_page.close()
+                        try:
+                            query_page.close()
+                        except Exception:
+                            pass
                     if context is not None:
-                        context.close()
+                        try:
+                            context.close()
+                        except Exception:
+                            pass
                 item_results.append({"item": normalized_search_url, "status": "success", "error": ""})
                 LOG.info(
                     "linkedin_search_fetch_finished index=%s total=%s url=%s fetched_count=%s",
@@ -499,9 +505,15 @@ class LinkedInSource(SourceConnector):
                     continue
                 finally:
                     if job_page is not None:
-                        job_page.close()
+                        try:
+                            job_page.close()
+                        except Exception:
+                            pass
                     if context is not None:
-                        context.close()
+                        try:
+                            context.close()
+                        except Exception:
+                            pass
                 item_results.append({"item": job_url, "status": "success", "error": ""})
             return _dedupe_rows(results)
 
@@ -808,8 +820,14 @@ class LinkedInSource(SourceConnector):
         except self._timeout_error:
             LOG.warning("linkedin_direct_detail_timeout url=%s", job_url)
             return "", "", False, False
+        except Exception as exc:
+            LOG.warning("linkedin_direct_detail_failed url=%s error=%s", job_url, exc)
+            return "", "", False, False
         finally:
-            detail_page.close()
+            try:
+                detail_page.close()
+            except Exception:
+                pass
 
     def _fetch_ats_description(self, context, ats_url: str) -> str:
         """Open the external ATS URL in a new page and return its description text."""
@@ -825,7 +843,10 @@ class LinkedInSource(SourceConnector):
             LOG.warning("linkedin_ats_fetch_failed url=%s error=%s", ats_url, exc)
             return ""
         finally:
-            ats_page.close()
+            try:
+                ats_page.close()
+            except Exception:
+                pass
 
     def _goto_linkedin_page(self, page, url: str, *, post_wait_ms: int = 2500) -> None:
         page.goto(url, wait_until="domcontentloaded")
