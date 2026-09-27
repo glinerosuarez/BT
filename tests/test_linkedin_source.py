@@ -762,6 +762,30 @@ We are looking for a software engineer intern to build storage validation tools 
         self.assertEqual(detail_text, "")
         self.assertFalse(is_closed)
 
+    def test_parse_card_text_standard_layout_with_city_in_company_name(self) -> None:
+        card_text = """Software Development Engineer Intern
+Boston Scientific
+Waltham, MA (Hybrid)
+1 company alumni works here
+Be an early applicant · Posted 11 hours ago 11 hours ago"""
+        parsed = _parse_card_text(
+            card_text,
+            fallback_url="https://www.linkedin.com/jobs/view/4471636508",
+        )
+        self.assertEqual(parsed["title"], "Software Development Engineer Intern")
+        self.assertEqual(parsed["company"], "Boston Scientific")
+        self.assertEqual(parsed["location"], "Waltham, MA (Hybrid)")
+        self.assertTrue(parsed["posted_at"])
+        self.assertFalse(parsed["is_reposted"])
+
+    def test_clean_company_filters_alumni_and_works_here(self) -> None:
+        from job_hunter.sources.linkedin import _clean_company
+        self.assertEqual(_clean_company("1 company alumni works here"), "")
+        self.assertEqual(_clean_company("1,045 school alumni work here"), "")
+        self.assertEqual(_clean_company("Be an early applicant"), "")
+        self.assertEqual(_clean_company("Boston Scientific"), "Boston Scientific")
+        self.assertEqual(_clean_company("Google"), "Google")
+
 
 if __name__ == "__main__":
     unittest.main()

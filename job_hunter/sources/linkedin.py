@@ -624,6 +624,28 @@ class LinkedInSource(SourceConnector):
                             job_url = _canonical_linkedin_job_url(str(selected_links[0].get("href") or ""))
                     if job_url:
                         card["url"] = job_url
+
+                    # Check right-hand details pane on page first before opening a new tab
+                    pane_text = ""
+                    try:
+                        expanded = int(page.evaluate(EXPAND_MORE_SCRIPT) or 0)
+                        if expanded:
+                            page.wait_for_timeout(300)
+                        pane_text = str(page.evaluate(DETAIL_TEXT_SCRIPT) or "").strip()
+                    except Exception:
+                        pane_text = ""
+
+                    if len(pane_text) >= _DETAIL_MIN_LENGTH:
+                        detail_text = pane_text
+                        external_apply_url = _extract_external_apply_url_from_page(page)
+                        body_text = str(page.locator("body").inner_text() or "")
+                        if _is_linkedin_closed(body_text.splitlines()[:60]):
+                            LOG.info("linkedin_job_skipped_closed url=%s", job_url)
+                            continue
+                        if _is_reposted_text(" \n ".join(body_text.splitlines()[:60])):
+                            LOG.info("linkedin_job_skipped_reposted url=%s", job_url)
+                            continue
+                    elif job_url:
                         detail_text, external_apply_url, is_closed, is_reposted = self._fetch_detail_text_from_job_url(page.context, job_url)
                         if is_closed:
                             LOG.info("linkedin_job_skipped_closed url=%s", job_url)
@@ -971,12 +993,27 @@ def _parse_card_text(card_text: str, *, fallback_url: str) -> dict[str, str]:
             title = second
             lines = lines[2:]
     if len(lines) >= 2 and _looks_like_role_title(lines[1]) and not _looks_like_role_title(lines[0]):
-        company = lines[0]
+        company = _clean_company(lines[0])
         title = lines[1]
         lines = lines[2:]
+    elif len(lines) >= 2 and _looks_like_role_title(lines[0]) and not _looks_like_role_title(lines[1]):
+        title = lines[0]
+        cleaned_c = _clean_company(lines[1])
+        if cleaned_c:
+            company = cleaned_c
+            if len(lines) >= 3 and _looks_like_location(lines[2]):
+                location = _clean_location(lines[2])
+                lines = lines[3:]
+            else:
+                lines = lines[2:]
+    badge_phrases = (
+        "alumni", "connections work", "early applicant", "work here", "works here",
+        "trabaja aquí", "trabajan aquí", "antiguos alumnos", "adelántate a solicitar",
+        "promoted by hirer", "responses managed", "see how you compare", "ve cómo encajas",
+    )
     for line in lines:
         lowered = line.lower()
-        if lowered in GENERIC_NOISE_LINES or _starts_with_noise_prefix(lowered):
+        if lowered in GENERIC_NOISE_LINES or _starts_with_noise_prefix(lowered) or (any(p in lowered for p in badge_phrases) and not _looks_like_age_line(line)):
             continue
         cleaned_line = _strip_verified_marker(line)
         if not title and _looks_like_role_title(cleaned_line) and not _looks_like_age_line(cleaned_line):
@@ -989,10 +1026,13 @@ def _parse_card_text(card_text: str, *, fallback_url: str) -> dict[str, str]:
             title = cleaned_line
             continue
         if not company and not _looks_like_age_line(cleaned_line) and not _looks_like_location(cleaned_line):
-            company = cleaned_line
-            continue
+            cleaned_c = _clean_company(cleaned_line)
+            if cleaned_c:
+                company = cleaned_c
+                continue
         if not location and _looks_like_location(cleaned_line):
-            location = cleaned_line
+            location = _clean_location(cleaned_line)
+            continue
         if not age_line and _looks_like_age_line(line):
             age_line = line
 
@@ -1130,7 +1170,13 @@ def _is_header_chrome_line(lowered: str) -> bool:
     if any(phrase in lowered for phrase in (
         "antiguos alumnos",
         "alumnos trabajan",
-        "alumni work here",
+        "alumni work",
+        "alumni works",
+        "school alumni",
+        "company alumni",
+        "connections work",
+        "work here",
+        "works here",
         "adelántate a solicitar",
         "early applicant",
         "solicitar el empleo",
@@ -1140,10 +1186,11 @@ def _is_header_chrome_line(lowered: str) -> bool:
         "evaluando solicitudes",
         "actively reviewing",
         "actively hiring",
-        "connections work here",
         "contactos trabajan",
         "see how you compare",
         "ve cómo encajas",
+        "promoted by hirer",
+        "responses managed",
     )):
         return True
     return False
@@ -1298,6 +1345,9 @@ def _looks_like_location(value: str) -> bool:
     if len(value) > 120:
         return False
     if LOCATION_HINT_RE.search(value):
+        words = value.split()
+        if len(words) > 1 and "," not in value and not any(mod in value.lower() for mod in ("remote", "remoto", "hybrid", "híbrido", "on-site", "onsite", "presencial", "united states", "estados unidos")):
+            return False
         return True
     return "," in value and len(value.split()) <= 8
 
@@ -1412,7 +1462,12 @@ def _clean_company(value: str) -> str:
             break
     if re.search(r"[A-Za-z]", cleaned):
         cleaned = re.sub(r"(?<=\D)\s+\d+$", "", cleaned).strip()
-    if cleaned.lower() in GENERIC_NOISE_LINES or _starts_with_noise_prefix(cleaned.lower()):
+    lowered = cleaned.lower()
+    if lowered in GENERIC_NOISE_LINES or _starts_with_noise_prefix(lowered):
+        return ""
+    if any(phrase in lowered for phrase in ("work here", "works here", "early applicant", "alumni")):
+        return ""
+    if _is_header_chrome_line(lowered):
         return ""
     return cleaned
 
