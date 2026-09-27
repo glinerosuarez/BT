@@ -745,8 +745,34 @@ class LinkedInSource(SourceConnector):
         detail_page = context.new_page()
         detail_page.set_default_timeout(self.page_timeout_seconds * 1000)
         detail_page.set_default_navigation_timeout(self.page_timeout_seconds * 1000)
+        clean_ctx = None
         try:
             self._goto_linkedin_page(detail_page, job_url)
+            if "/authwall" in detail_page.url.lower():
+                LOG.info("linkedin_job_hit_authwall_retrying_clean context_url=%s", job_url)
+                # Try fetching via a temporary clean context (guest view) without the session cookies
+                try:
+                    browser = context.browser
+                    if browser:
+                        clean_ctx = browser.new_context()
+                        clean_page = clean_ctx.new_page()
+                        clean_page.set_default_timeout(self.page_timeout_seconds * 1000)
+                        clean_page.set_default_navigation_timeout(self.page_timeout_seconds * 1000)
+                        self._goto_linkedin_page(clean_page, job_url)
+                        if "/jobs/view/" in clean_page.url.lower() and "/authwall" not in clean_page.url.lower():
+                            detail_page.close()
+                            detail_page = clean_page
+                            context = clean_ctx
+                        else:
+                            clean_ctx.close()
+                            clean_ctx = None
+                except Exception:
+                    if clean_ctx:
+                        try:
+                            clean_ctx.close()
+                        except Exception:
+                            pass
+                        clean_ctx = None
             if _page_requires_login(detail_page.url):
                 return "", "", False, False
             if "/jobs/view/" not in detail_page.url.lower():
@@ -847,6 +873,11 @@ class LinkedInSource(SourceConnector):
                 detail_page.close()
             except Exception:
                 pass
+            if clean_ctx:
+                try:
+                    clean_ctx.close()
+                except Exception:
+                    pass
 
     def _fetch_ats_description(self, context, ats_url: str) -> str:
         """Open the external ATS URL in a new page and return its description text."""
@@ -922,7 +953,7 @@ def _canonical_linkedin_job_url(url: str) -> str:
 
 def _page_requires_login(url: str) -> bool:
     lowered = url.lower()
-    return "linkedin.com/login" in lowered or "/checkpoint/" in lowered or "/signup/" in lowered
+    return "linkedin.com/login" in lowered or "/checkpoint/" in lowered or "/signup/" in lowered or "/authwall" in lowered
 
 
 def _parse_card_text(card_text: str, *, fallback_url: str) -> dict[str, str]:
