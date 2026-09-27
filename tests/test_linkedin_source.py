@@ -725,5 +725,43 @@ We are looking for a software engineer intern to build storage validation tools 
         self.assertFalse(is_reposted)
 
 
+    def test_expand_more_script_safety_and_patterns(self) -> None:
+        from job_hunter.sources.linkedin import EXPAND_MORE_SCRIPT
+        self.assertNotIn("'a',", EXPAND_MORE_SCRIPT)
+        self.assertNotIn('"a",', EXPAND_MORE_SCRIPT)
+        self.assertIn("node.closest('a[href]')", EXPAND_MORE_SCRIPT)
+        self.assertIn("forbiddenPatterns", EXPAND_MORE_SCRIPT)
+        self.assertIn("'like this'", EXPAND_MORE_SCRIPT)
+
+    def test_fetch_detail_text_redirect_after_expand_returns_empty(self) -> None:
+        source = LinkedInSource(
+            search_urls=["https://www.linkedin.com/jobs/search"],
+            profile_dir="/tmp/fake_profile",
+            headless=True,
+            max_results=10,
+            page_timeout_seconds=5,
+            max_posting_age_days=3,
+        )
+        mock_context = MagicMock()
+        mock_page = MagicMock()
+        mock_context.new_page.return_value = mock_page
+        # Initial url is valid /jobs/view/
+        mock_page.url = "https://www.linkedin.com/jobs/view/4470319974"
+        # Simulate evaluate navigating to search results
+        def fake_evaluate(script, *args):
+            if "EXPAND_MORE_SCRIPT" in str(script) or "forbiddenPatterns" in str(script):
+                mock_page.url = "https://www.linkedin.com/jobs/search-results/?keywords=Applied%20AI"
+                return 1
+            return 0
+        mock_page.evaluate.side_effect = fake_evaluate
+
+        detail_text, external_apply_url, is_closed, is_reposted = source._fetch_detail_text_from_job_url(
+            mock_context,
+            "https://www.linkedin.com/jobs/view/4470319974",
+        )
+        self.assertEqual(detail_text, "")
+        self.assertFalse(is_closed)
+
+
 if __name__ == "__main__":
     unittest.main()

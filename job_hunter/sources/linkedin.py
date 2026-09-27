@@ -170,7 +170,6 @@ EXPAND_MORE_SCRIPT = """
     'button[aria-label*="expand" i]',
     '.artdeco-button[aria-expanded="false"]',
     'button',
-    'a',
     'div[role="button"]',
     'span[role="button"]',
   ];
@@ -178,14 +177,26 @@ EXPAND_MORE_SCRIPT = """
     'show more', 'see more', 'more',
     'ver más', 'mostrar más', 'leer más',
     'ver mas', 'mostrar mas', 'leer mas',
-    'see all', 'expand',
+    'expand',
+  ];
+  const forbiddenPatterns = [
+    'job', 'jobs', 'empleo', 'puesto', 'similar', 'like this',
+    'recommend', 'option', 'opción', 'search', 'alert', 'notification',
+    'apply', 'solicitar', 'share', 'compartir', 'save', 'guardar',
   ];
   const seen = new Set();
   for (const selector of targetSelectors) {
     for (const node of Array.from(document.querySelectorAll(selector))) {
       if (seen.has(node)) continue;
+      // Never click anchors or elements inside an anchor that has an href
+      if (node.tagName.toLowerCase() === 'a' || node.closest('a[href]')) {
+        continue;
+      }
       const text = (node.innerText || node.getAttribute('aria-label') || '').trim().toLowerCase();
       if (!text) continue;
+      if (forbiddenPatterns.some(bad => text.includes(bad))) {
+        continue;
+      }
       const matches = moreTextPatterns.some(pat => text === pat || text.startsWith(pat) || text.endsWith(pat));
       if (!matches && !node.classList.contains('jobs-description__footer-button') && !node.classList.contains('show-more-less-html__button')) {
         continue;
@@ -760,6 +771,14 @@ class LinkedInSource(SourceConnector):
             expanded = int(detail_page.evaluate(EXPAND_MORE_SCRIPT) or 0)
             if expanded:
                 detail_page.wait_for_timeout(500)
+
+            if "/jobs/view/" not in detail_page.url.lower():
+                LOG.warning(
+                    "linkedin_job_navigated_away_after_expand job_url=%s dest_url=%s",
+                    job_url,
+                    detail_page.url,
+                )
+                return "", "", False, False
 
             # Wait until body has rendered real content beyond the top navigation chrome
             page_text = ""
