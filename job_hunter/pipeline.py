@@ -45,6 +45,7 @@ from job_hunter.sources import (
     HandshakeSource,
     HiringCafeSource,
     InterstrideSource,
+    RippleMatchSource,
     GreenhouseSource,
     LeverSource,
     LinkedInSource,
@@ -380,6 +381,25 @@ def build_sources(settings: Settings, store: JobStore | None = None) -> list[Sou
             )
         )
 
+    # RippleMatch
+    if (
+        target_type in {"all", "internship", "full_time"}
+        and getattr(settings, "use_ripplematch", False)
+        and getattr(settings, "ripplematch_urls", [])
+    ):
+        sources.append(
+            RippleMatchSource(
+                urls=settings.ripplematch_urls,
+                profile_dir=settings.ripplematch_profile_dir,
+                headless=settings.ripplematch_headless,
+                max_results=settings.ripplematch_max_results,
+                page_timeout_seconds=settings.ripplematch_page_timeout_seconds,
+                max_posting_age_days=settings.max_posting_age_days,
+                fetch_details=settings.ripplematch_fetch_details,
+                browser_backend=getattr(settings, "browser_backend", "playwright"),
+            )
+        )
+
     # Apple
     effective_apple_queries: list[str] = []
     if target_type in {"all", "internship"}:
@@ -443,6 +463,7 @@ def build_sources(settings: Settings, store: JobStore | None = None) -> list[Sou
 
 def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier | None) -> PipelineOutcome:
     outcome = PipelineOutcome()
+    persisted_dedupe_keys: list[str] = []
     now = datetime.now(timezone.utc)
     now_iso = now.isoformat()
     shadow_scorer = ShadowProfileScorer()
@@ -744,13 +765,18 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
                     query_stats.duplicate_count += 1
                 continue
 
+            persisted_dedupe_keys.append(dedupe_key)
             outcome.persisted_count += 1
             source_stats.persisted_count += 1
             if query_stats is not None:
                 query_stats.persisted_count += 1
 
             if notifier is not None and pass_notify:
-                sent = notifier.send(job)
+                try:
+                    sent = notifier.send(job)
+                except Exception:
+                    LOG.exception("notifier_send_exception")
+                    sent = False
                 store.mark_notified(dedupe_key, sent)
                 if sent:
                     outcome.notified_count += 1
@@ -758,7 +784,9 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
                     if query_stats is not None:
                         query_stats.notified_count += 1
 
-    store.log_run(outcome)
+    run_log_id = store.log_run(outcome)
+    if run_log_id and persisted_dedupe_keys:
+        store.assign_run_id_to_dedupe_keys(persisted_dedupe_keys, run_log_id)
     LOG.info("pipeline_completed %s", json.dumps(asdict(outcome), sort_keys=True))
     return outcome
 

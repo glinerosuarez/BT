@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -12,10 +13,19 @@ LOG = logging.getLogger(__name__)
 
 
 class TelegramNotifier:
-    def __init__(self, bot_token: str, chat_id: str, timeout_seconds: int = 20) -> None:
+    def __init__(
+        self,
+        bot_token: str,
+        chat_id: str,
+        timeout_seconds: int = 20,
+        max_retries: int = 3,
+        retry_backoff_seconds: float = 1.0,
+    ) -> None:
         self.bot_token = bot_token
         self.chat_id = chat_id
         self.timeout_seconds = timeout_seconds
+        self.max_retries = max(0, max_retries)
+        self.retry_backoff_seconds = max(0.0, retry_backoff_seconds)
 
     def send(self, job: JobRecord) -> bool:
         text = _format_alert(job)
@@ -31,17 +41,54 @@ class TelegramNotifier:
             }
         ).encode("utf-8")
 
-        req = urllib.request.Request(endpoint, data=data, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-            ok = bool(payload.get("ok"))
-            if not ok:
-                LOG.warning("telegram_send_failed %s", payload)
-            return ok
-        except urllib.error.URLError:
-            LOG.exception("telegram_send_error")
-            return False
+        for attempt in range(self.max_retries + 1):
+            req = urllib.request.Request(endpoint, data=data, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                ok = bool(payload.get("ok"))
+                if not ok:
+                    LOG.warning("telegram_send_failed %s", payload)
+                    retry_after = payload.get("parameters", {}).get("retry_after")
+                    if retry_after and attempt < self.max_retries:
+                        time.sleep(float(retry_after))
+                        continue
+                return ok
+            except urllib.error.HTTPError as exc:
+                retry_after = None
+                try:
+                    payload = json.loads(exc.read().decode("utf-8"))
+                    retry_after = payload.get("parameters", {}).get("retry_after")
+                except Exception:
+                    pass
+                if attempt < self.max_retries and (exc.code == 429 or exc.code >= 500):
+                    sleep_time = float(retry_after) if retry_after else (self.retry_backoff_seconds * (2 ** attempt))
+                    LOG.warning(
+                        "telegram_send_retry http_error=%d attempt=%d/%d sleep=%.1fs",
+                        exc.code,
+                        attempt + 1,
+                        self.max_retries,
+                        sleep_time,
+                    )
+                    time.sleep(sleep_time)
+                    continue
+                LOG.exception("telegram_send_error http_error=%d", exc.code)
+                return False
+            except Exception as exc:
+                if attempt < self.max_retries:
+                    sleep_time = self.retry_backoff_seconds * (2 ** attempt)
+                    LOG.warning(
+                        "telegram_send_retry error=%s attempt=%d/%d sleep=%.1fs",
+                        exc,
+                        attempt + 1,
+                        self.max_retries,
+                        sleep_time,
+                    )
+                    time.sleep(sleep_time)
+                    continue
+                LOG.exception("telegram_send_error")
+                return False
+        return False
 
 
 def _format_alert(job: JobRecord) -> str:

@@ -11,6 +11,7 @@ from job_hunter.sources.interstride import InterstrideSource
 from job_hunter.sources.lever import LeverSource
 from job_hunter.sources.linkedin import LinkedInSource
 from job_hunter.sources.remotive import RemotiveSource
+from job_hunter.sources.ripplematch import RippleMatchSource
 from job_hunter.sources.rss import RssSource
 from job_hunter.sources.themuse import TheMuseSource
 from job_hunter.sources.usajobs import USAJobsSource
@@ -29,6 +30,7 @@ __all__ = [
     "LeverSource",
     "LinkedInSource",
     "RemotiveSource",
+    "RippleMatchSource",
     "RssSource",
     "TheMuseSource",
     "USAJobsSource",

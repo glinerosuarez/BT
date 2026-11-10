@@ -12,6 +12,21 @@ LOG = logging.getLogger(__name__)
 API_URL = "https://web.production.interstride.com/api/v1/jobs/search"
 BASE_SEARCH_URL = "https://student.interstride.com/jobs/search"
 
+TOKEN_EXTRACTION_JS = """(() => {
+  try {
+    const direct = localStorage.getItem('authToken');
+    if (direct) return direct;
+    const raw = localStorage.getItem('persist:interstride_student');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const userStore = JSON.parse(parsed.userStore || '{}');
+    const token = userStore?.users?.authentication_token || userStore?.users_local?.authentication_token;
+    return token || null;
+  } catch (e) {
+    return null;
+  }
+})()"""
+
 
 class InterstrideSource(SourceConnector):
     """Fetch structured Interstride results through the authenticated web client API."""
@@ -45,7 +60,11 @@ class InterstrideSource(SourceConnector):
         browser_api = load_browser_api(self.browser_backend)
         with browser_api.sync_playwright() as playwright:
             context = playwright.chromium.launch_persistent_context(
-                str(profile_path), channel="chrome", headless=self.headless
+                str(profile_path),
+                channel="chrome",
+                headless=self.headless,
+                ignore_default_args=["--enable-automation"],
+                args=["--disable-blink-features=AutomationControlled"],
             )
             try:
                 context.set_default_timeout(self.page_timeout_seconds * 1000)
@@ -71,7 +90,17 @@ class InterstrideSource(SourceConnector):
         payload = _search_payload(search_url)
         response = page.evaluate(
             """async ({ url, payload }) => {
-              const token = localStorage.getItem('authToken');
+              let token = localStorage.getItem('authToken');
+              if (!token) {
+                try {
+                  const raw = localStorage.getItem('persist:interstride_student');
+                  if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const userStore = JSON.parse(parsed.userStore || '{}');
+                    token = userStore?.users?.authentication_token || userStore?.users_local?.authentication_token || null;
+                  }
+                } catch (e) {}
+              }
               if (!token) return { status: 401, error: 'missing_auth_token', jobs: [] };
               const response = await fetch(url, {
                 method: 'POST',
@@ -82,12 +111,22 @@ class InterstrideSource(SourceConnector):
                 body: JSON.stringify(payload),
               });
               const body = await response.json().catch(() => ({}));
-              return { status: response.status, error: body?.error || '', jobs: body?.data?.jobs || [] };
+              return {
+                status: response.status,
+                error: body?.errors || body?.error || '',
+                jobs: body?.data?.jobs || []
+              };
             }""",
             {"url": API_URL, "payload": payload},
         )
-        if not isinstance(response, dict) or int(response.get("status") or 0) != 200:
-            raise RuntimeError(f"interstride_search_failed status={response.get('status') if isinstance(response, dict) else 'unknown'}")
+        if not isinstance(response, dict):
+            raise RuntimeError("interstride_search_failed unexpected_response")
+        status = int(response.get("status") or 0)
+        error_msg = str(response.get("error") or "")
+        if status in (401, 403) or "expired" in error_msg.lower():
+            raise RuntimeError(f"Interstride session expired or unauthorized ({error_msg or status}). Run `python -m job_hunter.interstride_login` first.")
+        if status != 200:
+            raise RuntimeError(f"interstride_search_failed status={status} error={error_msg}")
         jobs = response.get("jobs")
         if not isinstance(jobs, list):
             return []
@@ -116,7 +155,8 @@ def _raise_for_auth_wall(page) -> None:
     url = str(page.url or "").lower()
     if "/login" in url or "/sign-in" in url:
         raise RuntimeError("Interstride session not authenticated. Run `python -m job_hunter.interstride_login` first.")
-    if not page.evaluate("Boolean(localStorage.getItem('authToken'))"):
+    token = page.evaluate(TOKEN_EXTRACTION_JS)
+    if not token:
         raise RuntimeError("Interstride session not authenticated. Run `python -m job_hunter.interstride_login` first.")
 
 
