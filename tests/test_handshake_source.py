@@ -771,6 +771,24 @@ class HandshakeSourceTests(unittest.TestCase):
         self.assertIn("auth wall", str(context.exception).lower())
         self.assertIn("handshake_login", str(context.exception))
 
+    def test_extract_cards_ignores_jobs_heading_after_onboarding_banner(self) -> None:
+        from job_hunter.sources.handshake import _extract_cards_from_page_text
+
+        header = [f"Nav {idx}" for idx in range(25)] + ["Jobs", "Search", "Saved"]
+        card = [
+            "SpaceJobs.Now",
+            "Software Engineering Intern",
+            "$30/hr · Internship · May 31—Aug 19",
+            "Los Angeles, CA",
+            "∙",
+            "New",
+        ]
+        footer = ["Jobs", "Footer link"]
+        cards = _extract_cards_from_page_text("\n".join(header + card + footer))
+        self.assertEqual(len(cards), 1)
+        self.assertEqual(cards[0]["company"], "SpaceJobs.Now")
+        self.assertEqual(cards[0]["title"], "Software Engineering Intern")
+
 
 if __name__ == "__main__":
     unittest.main()

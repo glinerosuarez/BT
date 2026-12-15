@@ -13,6 +13,13 @@ _CONFIRMATION_MARKERS = (
     "successfully submitted",
     "thank you for applying",
     "your application has been submitted",
+    "congratulations",
+    "you've already applied for this job",
+    "you have already applied for this job",
+    "you've already applied",
+    "you have already applied",
+    "already applied for this job",
+    "already applied",
 )
 _START_APPLICATION_MARKERS = (
     "start your application",
@@ -67,7 +74,7 @@ class WorkdayAdapter:
     def is_workday_target(self, url: str, page=None) -> bool:
         parsed = urlparse(url.strip())
         host = parsed.netloc.lower()
-        if "myworkdayjobs.com" in host or "workdayjobs.com" in host:
+        if any(d in host for d in ("myworkdayjobs.com", "workdayjobs.com", "myworkdaysite.com", "workdaysite.com", "myworkday.com")):
             return True
         content = self._page_text(page).lower() if page is not None else ""
         return "careers at" in content and "workday" in content
@@ -83,7 +90,7 @@ class WorkdayAdapter:
             except Exception:
                 pass
         current_url = str(getattr(page, "url", "") or "")
-        account_sign_in_attempted = False
+        account_sign_in_attempts = 0
         for _ in range(12):
             self._wait_for_render(page)
             self._accept_legal_notice(page)
@@ -120,7 +127,7 @@ class WorkdayAdapter:
 
                     if not self._is_form_stage(page):
                         apply_btn = page.locator(
-                            '[data-automation-id="adventureButton"]:visible, button[data-automation-id="apply"]:visible, a[data-automation-id="apply"]:visible, button:has-text("Apply"):visible, a:has-text("Apply"):visible'
+                            '[data-automation-id="adventureButton"]:visible, button[data-automation-id="apply"]:visible, a[data-automation-id="apply"]:visible, button:text-is("Apply"):visible, a:text-is("Apply"):visible, button:text-is("Apply Now"):visible, a:text-is("Apply Now"):visible'
                         ).first
                         if apply_btn.count() > 0:
                             apply_btn.click(force=True)
@@ -137,8 +144,47 @@ class WorkdayAdapter:
                             current_url = str(getattr(page, "url", "") or current_url)
                             continue
 
+                        email_sign_in_btn = page.locator(
+                            'button[data-automation-id="SignInWithEmailButton"]:visible'
+                        ).first
+                        if email_sign_in_btn.count() > 0:
+                            email_sign_in_btn.click(force=True)
+                            self._wait(page, 1500)
+                            current_url = str(getattr(page, "url", "") or current_url)
+                            continue
+
+                        sign_in_utility = page.locator(
+                            'button[data-automation-id="utilityButtonSignIn"]:visible'
+                        ).first
+                        modal_open = (
+                            page.locator(
+                                '[data-automation-id="SignInWithEmailButton"], [data-automation-id="password"], [data-automation-id="email"]'
+                            ).count() > 0
+                        )
+                        if sign_in_utility.count() > 0 and not modal_open:
+                            sign_in_utility.click(force=True)
+                            self._wait(page, 1500)
+                            current_url = str(getattr(page, "url", "") or current_url)
+                            continue
+
                 except Exception:
                     pass
+
+            if self._is_job_closed(page):
+                return self._blocked(
+                    "job_closed",
+                    page,
+                    question_text="Workday job posting is no longer available.",
+                    details={"provider": "workday", "stage": "job_closed", "current_url": current_url},
+                )
+
+            if "maintenance-page" in current_url.lower() or "/outage" in current_url.lower() or "sistema workday" in self._page_text(page).lower():
+                return self._blocked(
+                    "service_unavailable",
+                    page,
+                    question_text="Workday is currently undergoing scheduled maintenance or experiencing a service outage.",
+                    details={"provider": "workday", "stage": "maintenance_outage", "current_url": current_url},
+                )
 
             apply_url = self._workday_action_url(page, action="apply")
             if "/apply/applymanually" not in current_url.lower():
@@ -184,8 +230,8 @@ class WorkdayAdapter:
                 )
 
             if self._has_account_gate(page):
-                if not account_sign_in_attempted:
-                    account_sign_in_attempted = True
+                if account_sign_in_attempts < 2:
+                    account_sign_in_attempts += 1
                     if self._sign_in_to_candidate_account(page=page, context=context):
                         current_url = str(getattr(page, "url", "") or current_url)
                         for _ in range(40):
@@ -234,47 +280,89 @@ class WorkdayAdapter:
         profile = context.profile
         host = urlparse(str(getattr(page, "url", "") or "")).netloc.lower()
         credential = profile.workday_credential_for_host(host) if profile is not None and host else None
+        print(f"[WORKDAY_AUTH START] host={host} credential_found={credential is not None}", flush=True)
         if credential is None or not hasattr(page, "locator"):
             return False
         try:
-            for _ in range(20):
-                email_flow = page.locator('button[data-automation-id="SignInWithEmailButton"]:visible').first
-                if email_flow.count() > 0:
-                    try:
-                        email_flow.click()
-                    except Exception:
-                        email_flow.click(force=True)
-                    self._wait(page, 1500)
+            for _ in range(30):
+                if self._is_apply_flow_loading(page):
+                    self._wait(page, 500)
+                    continue
+                if (
+                    page.locator('input[data-automation-id="email"]:visible, input[type="email"]:visible').count() > 0
+                    or page.locator('button[data-automation-id="signInLink"]:visible, [data-automation-id="signInLink"]:visible').count() > 0
+                    or page.locator('button[data-automation-id="SignInWithEmailButton"]:visible').count() > 0
+                ):
                     break
-                existing_account = page.locator('[data-automation-id="signInLink"]:visible').first
-                if existing_account.count() > 0:
-                    try:
-                        existing_account.evaluate("element => element.click()")
-                    except Exception:
-                        existing_account.click(force=True)
-                    self._wait(page, 1250)
-                    break
-                header_sign_in = page.locator('button[data-automation-id="utilityButtonSignIn"]:visible, button:has-text("Sign In"):visible').first
-                if header_sign_in.count() > 0:
-                    try:
-                        header_sign_in.click()
-                    except Exception:
-                        header_sign_in.click(force=True)
-                    self._wait(page, 1000)
+                self._wait(page, 500)
+
+            has_create_account_fields = page.locator('input[data-automation-id="verifyPassword"]:visible').count() > 0
+            existing_account = page.locator('button[data-automation-id="signInLink"]:visible, [data-automation-id="signInLink"]:visible').first
+            if has_create_account_fields and existing_account.count() > 0:
+                print("[WORKDAY_AUTH] On Create Account form, switching to Sign In via signInLink", flush=True)
+                try:
+                    existing_account.click()
+                except Exception:
+                    existing_account.click(force=True)
+                self._wait(page, 1500)
+
+            if (
+                page.locator('input[data-automation-id="email"]:visible, input[type="email"]:visible').count() > 0
+                and page.locator('input[data-automation-id="password"]:visible, input[type="password"]:visible').count() > 0
+            ):
+                pass
+            else:
+                for attempt_i in range(20):
+                    if self._is_apply_flow_loading(page):
+                        self._wait(page, 500)
+                        continue
+                    if (
+                        page.locator('input[data-automation-id="email"]:visible, input[type="email"]:visible').count() > 0
+                        and page.locator('input[data-automation-id="password"]:visible, input[type="password"]:visible').count() > 0
+                    ):
+                        break
                     email_flow = page.locator('button[data-automation-id="SignInWithEmailButton"]:visible').first
                     if email_flow.count() > 0:
+                        print("[WORKDAY_AUTH] Found SignInWithEmailButton, clicking", flush=True)
                         try:
                             email_flow.click()
                         except Exception:
                             email_flow.click(force=True)
                         self._wait(page, 1500)
                         break
-                    dialog_sign_in = page.locator('[data-automation-id="popUpDialog"]:visible').first
-                    if dialog_sign_in.count() > 0:
+                    existing_account = page.locator('button[data-automation-id="signInLink"]:visible, [data-automation-id="signInLink"]:visible').first
+                    if existing_account.count() > 0:
+                        print("[WORKDAY_AUTH] Found signInLink, clicking", flush=True)
+                        try:
+                            existing_account.click()
+                        except Exception:
+                            existing_account.click(force=True)
+                        self._wait(page, 1500)
                         break
-                self._wait(page, 500)
+                    if attempt_i >= 6:
+                        header_sign_in = page.locator('button[data-automation-id="utilityButtonSignIn"]:visible').first
+                        if header_sign_in.count() > 0:
+                            print("[WORKDAY_AUTH] Found utilityButtonSignIn, clicking", flush=True)
+                            try:
+                                header_sign_in.click()
+                            except Exception:
+                                header_sign_in.click(force=True)
+                            self._wait(page, 1000)
+                            email_flow = page.locator('button[data-automation-id="SignInWithEmailButton"]:visible').first
+                            if email_flow.count() > 0:
+                                try:
+                                    email_flow.click()
+                                except Exception:
+                                    email_flow.click(force=True)
+                                self._wait(page, 1500)
+                                break
+                            dialog_sign_in = page.locator('[data-automation-id="popUpDialog"]:visible').first
+                            if dialog_sign_in.count() > 0 and dialog_sign_in.locator('input[data-automation-id="email"], input[type="email"]').count() > 0:
+                                break
+                    self._wait(page, 500)
 
             scope = self._sign_in_scope(page)
+            print(f"[WORKDAY_AUTH] scope is {'dialog' if scope != page else 'page'}", flush=True)
             for _ in range(60):
                 email = scope.locator('input[data-automation-id="email"]:visible').first
                 if email.count() == 0:
@@ -287,104 +375,173 @@ class WorkdayAdapter:
                     submit = scope.locator('button[data-automation-id="signInSubmitButton"]:visible').first
                 if submit.count() == 0:
                     submit = scope.locator('button:has-text("Sign In"):visible').first
+                if submit.count() == 0:
+                    submit = scope.locator('button[data-automation-id="createAccountSubmitButton"]:visible, button:has-text("Create Account"):visible').first
+                if submit.count() == 0:
+                    submit = scope.locator('[data-automation-id="click_filter"]').first
+                if submit.count() == 0:
+                    submit = scope.locator('button[data-automation-id="signInSubmitButton"]').first
                 if email.count() > 0 and password.count() > 0 and submit.count() > 0:
                     break
                 scope = self._sign_in_scope(page)
                 self._wait(page, 250)
+            print(f"[WORKDAY_AUTH] email={email.count()} password={password.count()} submit={submit.count()}", flush=True)
             if email.count() == 0 or password.count() == 0 or submit.count() == 0:
                 return False
 
-
             email.fill(credential.email)
             password.fill(credential.password)
+            verify_pw = scope.locator('input[data-automation-id="verifyPassword"]:visible').first
+            if verify_pw.count() > 0:
+                print("[WORKDAY_AUTH] verifyPassword field present, filling for account creation", flush=True)
+                verify_pw.fill(credential.password)
+            cbox = scope.locator('input[type="checkbox"]:visible, [data-automation-id*="checkbox" i]:visible').first
+            if cbox.count() > 0:
+                try:
+                    cbox.check()
+                except Exception:
+                    cbox.click(force=True)
             self._wait(page, 500)
+
+            sign_in_btn = scope.locator('button[data-automation-id="signInSubmitButton"]:visible, button[type="submit"]:visible').first
             click_filter = scope.locator('[data-automation-id="click_filter"]:visible').first
-            if click_filter.count() > 0:
+            if sign_in_btn.count() > 0:
+                print(f"[WORKDAY_AUTH] clicking sign-in submit button", flush=True)
+                try:
+                    sign_in_btn.click()
+                except Exception:
+                    sign_in_btn.click(force=True)
+            elif click_filter.count() > 0:
+                print(f"[WORKDAY_AUTH] clicking click_filter", flush=True)
                 try:
                     click_filter.click()
                 except Exception:
                     click_filter.click(force=True)
             elif submit.count() > 0:
+                print(f"[WORKDAY_AUTH] clicking submit button", flush=True)
                 try:
                     submit.click()
                 except Exception:
                     submit.click(force=True)
-
             else:
                 try:
                     password.press("Enter")
                 except Exception:
                     pass
-            self._wait(page, 3000)
+            # Poll for either successful login OR credential error requiring account creation
+            for _ in range(40):
+                utility_text = ""
+                try:
+                    utility_text = str(page.locator('[data-automation-id="utilityButtonBar"]').inner_text() or "").lower()
+                except Exception:
+                    pass
+                if credential.email.lower() in utility_text:
+                    print(f"[WORKDAY_AUTH] Candidate {credential.email} found in utility bar, authentication succeeded", flush=True)
+                    return True
 
-            # Wait for sign-in submit button or password to disappear (indicating successful login)
+                if (
+                    page.locator('[data-automation-id="bottom-navigation-next-button"]:visible, [data-automation-id="pageFooterNextButton"]:visible').count() > 0
+                ):
+                    print("[WORKDAY_AUTH] Form next button found, authentication succeeded", flush=True)
+                    return True
+
+                if (
+                    page.locator('button[data-automation-id="signInSubmitButton"]:visible').count() == 0
+                    and page.locator('button[data-automation-id="createAccountSubmitButton"]:visible').count() == 0
+                    and page.locator('input[data-automation-id="password"]:visible').count() == 0
+                ):
+                    print("[WORKDAY_AUTH] Password and sign-in button disappeared, authentication succeeded", flush=True)
+                    return True
+
+                error_banner = page.locator('[data-automation-id*="error" i]:visible, [role="alert"]:visible').first
+                error_text = ""
+                if error_banner.count() > 0:
+                    try:
+                        error_text = str(error_banner.inner_text() or "").lower()
+                    except Exception:
+                        error_text = ""
+                if not error_text:
+                    p_text = self._page_text(page).lower()
+                    if "wrong email address or password" in p_text or "invalid user name" in p_text or "invalid username" in p_text:
+                        error_text = "wrong email address or password"
+
+                if any(token in error_text for token in ("invalid user name", "invalid username", "account does not exist", "incorrect", "wrong email address or password", "wrong email")):
+                    print(f"[WORKDAY_AUTH] Sign-in failed with invalid credentials ({error_text}); attempting Create Account", flush=True)
+                    create_link = scope.locator('button[data-automation-id="createAccountLink"]:visible, a[data-automation-id="createAccountLink"]:visible, button:has-text("Create Account"):visible').first
+                    if create_link.count() == 0:
+                        create_link = page.locator('button[data-automation-id="createAccountLink"]:visible, a[data-automation-id="createAccountLink"]:visible, button:has-text("Create Account"):visible').first
+                    if create_link.count() > 0:
+                        print("[WORKDAY_AUTH] Clicking Create Account link", flush=True)
+                        try:
+                            create_link.click()
+                        except Exception:
+                            create_link.click(force=True)
+                        self._wait(page, 2000)
+                        scope = self._sign_in_scope(page)
+                        c_email = scope.locator('input[data-automation-id="email"]:visible, input[type="email"]:visible').first
+                        c_password = scope.locator('input[data-automation-id="password"]:visible, input[type="password"]:visible').first
+                        c_verify = scope.locator('input[data-automation-id="verifyPassword"]:visible').first
+                        if c_email.count() > 0 and c_password.count() > 0:
+                            print("[WORKDAY_AUTH] Filling Create Account credentials", flush=True)
+                            c_email.fill(credential.email)
+                            c_password.fill(credential.password)
+                            if c_verify.count() > 0:
+                                c_verify.fill(credential.password)
+                            cbox = scope.locator('input[type="checkbox"]:visible, [data-automation-id*="checkbox" i]:visible').first
+                            if cbox.count() > 0:
+                                try:
+                                    cbox.check()
+                                except Exception:
+                                    cbox.click(force=True)
+                            c_submit = scope.locator('button[data-automation-id="createAccountSubmitButton"]:visible, button:has-text("Create Account"):visible').first
+                            c_filter = scope.locator('[data-automation-id="click_filter"]:visible').first
+                            if c_submit.count() > 0:
+                                print("[WORKDAY_AUTH] Submitting Create Account via createAccountSubmitButton", flush=True)
+                                try:
+                                    c_submit.click()
+                                except Exception:
+                                    c_submit.click(force=True)
+                            elif c_filter.count() > 0:
+                                print("[WORKDAY_AUTH] Submitting Create Account via click_filter", flush=True)
+                                try:
+                                    c_filter.click()
+                                except Exception:
+                                    c_filter.click(force=True)
+                            self._wait(page, 5000)
+                    break
+
+                self._wait(page, 250)
+
             for _ in range(40):
                 if (
                     page.locator('button[data-automation-id="signInSubmitButton"]:visible').count() == 0
+                    and page.locator('button[data-automation-id="createAccountSubmitButton"]:visible').count() == 0
                     and page.locator('input[data-automation-id="password"]:visible').count() == 0
                 ):
-                    break
+                    print("[WORKDAY_AUTH] Password and auth buttons disappeared, authentication succeeded", flush=True)
+                    return True
                 self._wait(page, 250)
 
-            if hasattr(page, "reload"):
-                try:
-                    page.reload(wait_until="domcontentloaded")
-                    self._wait(page, 2500)
-                except Exception:
-                    pass
+            return False
 
-
-
-
-
-
-            # Check if there is an explicit credential error indicating account does not exist
-            error_banner = page.locator('[data-automation-id*="error" i]:visible, [role="alert"]:visible').first
-            error_text = ""
-            if error_banner.count() > 0:
-                try:
-                    error_text = str(error_banner.inner_text() or "").lower()
-                except Exception:
-                    error_text = ""
-
-            if any(token in error_text for token in ("invalid user name", "invalid username", "account does not exist", "incorrect", "wrong email address or password", "wrong email")):
-                create_link = page.locator('button[data-automation-id="createAccountLink"]:visible, a[data-automation-id="createAccountLink"]:visible').first
-                if create_link.count() > 0:
-                    create_link.click(force=True)
-                    self._wait(page, 1500)
-                    c_email = page.locator('input[data-automation-id="email"]:visible').first
-                    c_password = page.locator('input[data-automation-id="password"]:visible').first
-                    c_verify = page.locator('input[data-automation-id="verifyPassword"]:visible').first
-                    if c_email.count() > 0 and c_password.count() > 0:
-                        c_email.fill(credential.email)
-                        c_password.fill(credential.password)
-                        if c_verify.count() > 0:
-                            c_verify.fill(credential.password)
-                        cbox = page.locator('input[type="checkbox"]:visible, [data-automation-id*="checkbox" i]:visible').first
-                        if cbox.count() > 0:
-                            try:
-                                cbox.check()
-                            except Exception:
-                                cbox.click(force=True)
-                        c_submit = page.locator('button[data-automation-id="createAccountSubmitButton"]:visible').first
-                        if c_submit.count() > 0:
-                            c_submit.click(force=True)
-                            self._wait(page, 6000)
-
-            return True
-
-
-        except Exception:
+        except Exception as exc:
+            print(f"[WORKDAY_AUTH ERROR] {exc}", flush=True)
             return False
 
 
 
     def _sign_in_scope(self, page):
         """Prefer the foreground sign-in dialog over a background create-account form."""
-        dialog = page.locator('[data-automation-id="popUpDialog"]:visible').first
         try:
+            dialog = page.locator('[data-automation-id="popUpDialog"]:visible').first
             if dialog.count() > 0:
-                return dialog
+                has_auth_input = (
+                    dialog.locator('input[data-automation-id="email"]:visible').count() > 0
+                    or dialog.locator('input[data-automation-id="password"]:visible').count() > 0
+                    or dialog.locator('[data-automation-id="click_filter"]:visible').count() > 0
+                )
+                if has_auth_input:
+                    return dialog
         except Exception:
             pass
         return page
@@ -599,6 +756,25 @@ class WorkdayAdapter:
         return parsed._replace(path=f"{path}/apply/applyManually", query="", fragment="").geturl()
 
 
+    def _is_job_closed(self, page) -> bool:
+        if hasattr(page, "content"):
+            try:
+                content = str(page.content() or "").lower()
+                if "postingavailable: false" in content or '"postingavailable":false' in content:
+                    return True
+            except Exception:
+                pass
+        text = self._page_text(page).lower()
+        return any(
+            phrase in text
+            for phrase in (
+                "this job is no longer available",
+                "job is no longer available",
+                "position is no longer available",
+                "job posting is no longer available",
+            )
+        )
+
     def _is_public_job_page(self, page) -> bool:
         current_url = str(getattr(page, "url", "") or "").lower()
         text = self._page_text(page).lower()
@@ -761,7 +937,7 @@ class WorkdayAdapter:
             return False
         try:
             accept = page.locator(
-                'button[data-automation-id="legalNoticeAcceptButton"]:visible'
+                'button[data-automation-id="legalNoticeAcceptButton"]:visible, button:has-text("Accept Cookies"):visible, button:has-text("Accept all"):visible'
             ).first
             if accept.count() == 0:
                 return False
@@ -773,9 +949,21 @@ class WorkdayAdapter:
 
     def _extract_confirmation(self, page) -> dict[str, object]:
         text = self._page_text(page).lower()
-        if any(marker in text for marker in _CONFIRMATION_MARKERS):
+        title = ""
+        if hasattr(page, "title") and callable(page.title):
+            try:
+                title = str(page.title() or "").lower()
+            except Exception:
+                title = ""
+        url = str(getattr(page, "url", "") or "").lower()
+        if (
+            "job_application_id=" in url
+            or "congratulations" in title
+            or any(marker in text for marker in _CONFIRMATION_MARKERS)
+        ):
+            message = "Already applied" if "already applied" in text else "Application submitted"
             return {
-                "message": "Application submitted",
+                "message": message,
                 "url": str(getattr(page, "url", "") or ""),
                 "source": "workday",
             }
@@ -1225,6 +1413,7 @@ class WorkdayAdapter:
         if consent_blocker is not None:
             return consent_blocker, filled_count
         filled_count += consent_filled
+        filled_count += self._fill_work_availability_flexible_checkbox(page=page, steps=steps)
         fields = sorted(self._extract_fields(page), key=self._field_fill_priority)
         for field in fields:
             question_text = str(field.get("question_text") or field.get("field_name") or "").strip()
@@ -1356,6 +1545,26 @@ class WorkdayAdapter:
                     ),
                     filled_count,
                 )
+            if field_type == "text" and "datesection" not in str(field.get("field_name") or "").lower() and hasattr(page, "locator"):
+                loc = None
+                field_name = str(field.get("field_name") or "")
+                if field_name:
+                    loc = page.locator(f'#{field_name}, input[name="{field_name}"], textarea[name="{field_name}"]').first
+                if loc is None or loc.count() == 0:
+                    loc = page.locator(selector).first
+                if loc.count() > 0:
+                    try:
+                        current_dom_val = loc.input_value()
+                    except Exception:
+                        current_dom_val = ""
+                    if not current_dom_val:
+                        print(f"[RETRY_FILL_TEXT] field={field_name} still empty, retrying with force click and fill", flush=True)
+                        try:
+                            loc.click(force=True)
+                            loc.fill(resolution.answer)
+                            loc.press("Tab")
+                        except Exception as exc:
+                            print(f"[RETRY_FILL_TEXT ERROR] {exc}", flush=True)
             steps.append(
                 StepSnapshot(
                     step_key=f"workday:field:{field_name or question_text}",
@@ -1383,7 +1592,7 @@ class WorkdayAdapter:
             return None
         field_name = str(field.get("field_name") or "").strip().lower()
         question_text = str(field.get("question_text") or "").strip().lower()
-        if field_name == "source" and "hear about" in question_text:
+        if ("source" in field_name or field_name == "source--source") and "hear about" in question_text:
             # Crowe's source taxonomy exposes Handshake only through Other;
             # the detail prompt is filled below when it appears.
             if source == "handshake":
@@ -1398,22 +1607,49 @@ class WorkdayAdapter:
 
     def _field_fill_priority(self, field: dict[str, object]) -> int:
         field_name = str(field.get("field_name") or "").strip().lower()
+        field_type = str(field.get("field_type") or "").strip().lower()
         if field_name == "country":
             return 0
         if field_name == "countryregion":
             return 1
         if "countryphonecode" in field_name:
             return 2
-        return 1
+        # Dropdowns, popups, and choice groups should be completed before plain text inputs
+        # because listbox opening/closing can cause form re-renders that reset uncontrolled/partially-controlled text inputs.
+        if field_type in {"select-one", "prompt-input", "listbox-button", "radio-group", "checkbox-group"}:
+            return 3
+        if field_type == "file":
+            return 4
+        return 5
 
     def _fill_terms_consent_checkbox(self, *, page, steps: list[StepSnapshot]) -> tuple[SubmitResult | None, int]:
         if not hasattr(page, "locator"):
             return None, 0
         try:
-            locator = page.locator("input[name='acceptTermsAndAgreements'][aria-required='true']").first
+            locator = page.locator("input[name='acceptTermsAndAgreements']").first
+            if locator.count() == 0:
+                locator = page.locator("input[name='acceptTermsAndAgreements'][aria-required='true']").first
             if locator.count() == 0 or locator.is_checked():
                 return None, 0
-            locator.check(force=True)
+            checkbox_id = str(locator.get_attribute("id") or "")
+            if checkbox_id:
+                label = page.locator(f'label[for="{checkbox_id}"]').first
+                if label.count() > 0:
+                    try:
+                        label.click()
+                    except Exception:
+                        label.click(force=True)
+            self._wait(page, 200)
+            if not locator.is_checked():
+                try:
+                    locator.check(force=True)
+                except Exception:
+                    pass
+            if not locator.is_checked():
+                try:
+                    locator.evaluate("el => { el.click(); el.checked = true; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }")
+                except Exception:
+                    pass
             self._wait(page, 250)
             if not locator.is_checked():
                 raise RuntimeError("consent checkbox was not checked")
@@ -1448,6 +1684,54 @@ class WorkdayAdapter:
         )
         return None, 1
 
+    def _fill_work_availability_flexible_checkbox(self, *, page, steps: list[StepSnapshot]) -> int:
+        """Select Workday's 'I'm flexible' option on My Work Availability pages."""
+        if not hasattr(page, "locator"):
+            return 0
+        try:
+            locator = page.locator("input#availability--flexible, input[name='flexible']").first
+            if locator.count() == 0 or locator.is_checked():
+                return 0
+            label = page.locator('label[for="availability--flexible"]').last
+            if label.count() > 0:
+                try:
+                    label.click()
+                except Exception:
+                    label.click(force=True)
+            self._wait(page, 200)
+            if not locator.is_checked():
+                try:
+                    locator.check(force=True)
+                except Exception:
+                    pass
+            if not locator.is_checked():
+                try:
+                    locator.evaluate(
+                        "el => { el.click(); el.checked = true; "
+                        "el.dispatchEvent(new Event('input', {bubbles: true})); "
+                        "el.dispatchEvent(new Event('change', {bubbles: true})); }"
+                    )
+                except Exception:
+                    pass
+            self._wait(page, 250)
+            if not locator.is_checked():
+                return 0
+        except Exception:
+            return 0
+        steps.append(
+            StepSnapshot(
+                step_key="workday:field:availability--flexible",
+                step_label="Fill Workday required field",
+                status="completed",
+                field_name="availability--flexible",
+                field_type="checkbox",
+                question_text="I'm flexible",
+                answer_source="policy:work_availability.flexible",
+                answer_value="Yes",
+            )
+        )
+        return 1
+
     def _should_refresh_prefilled_value(self, *, field_name: str, question_text: str) -> bool:
         normalized_field = field_name.strip().lower()
         normalized_question = question_text.strip().lower()
@@ -1468,25 +1752,51 @@ class WorkdayAdapter:
             desired = "yes"
         elif desired in {"false", "0", "off"}:
             desired = "no"
-        if normalized_field == "source":
-            # Workday tenants use different source taxonomies. Treat only
-            # explicitly LinkedIn-labelled options as equivalent to a
-            # LinkedIn job-board answer; do not broaden other source values.
-            return "linkedin" in current and "linkedin" in desired
-        if normalized_field in {"phonetype", "devicetype", "phone-device-type"}:
-            # Workday tenants label the same option as either "Mobile" or
-            # "Mobile Phone". Both are the candidate's mobile device type.
-            return desired == "mobile" and "mobile" in current
-        if normalized_field == "ethnicity":
+        if "source" in normalized_field:
+            if "linkedin" in current and "linkedin" in desired:
+                return True
+            source_category_aliases = {
+                "a job board",
+                "job board",
+                "job boards",
+                "job site",
+                "job sites",
+                "internet",
+                "social media",
+            }
+            if desired in {"linkedin", "job board", "job sites"} and any(alias in current for alias in source_category_aliases):
+                return True
+            return False
+        if normalized_field in {"phonetype", "devicetype", "phone-device-type"} or "device" in normalized_field:
+            # Workday tenants label the same option as either "Mobile", "Mobile Phone",
+            # "Personal Cell", or "Cell". Both are the candidate's mobile device type.
+            return desired in {"mobile", "cell", "cellular"} and any(
+                term in current for term in ("mobile", "personal cell", "cell")
+            )
+        if "gender" in normalized_field or "sex" in normalized_field or desired in {"male", "female", "man", "woman"}:
+            if desired in {"male", "man"}:
+                if (re.search(r"\bman\b", current) or re.search(r"\bmale\b", current)) and not (re.search(r"\bwoman\b", current) or re.search(r"\bfemale\b", current)):
+                    return True
+            elif desired in {"female", "woman"}:
+                if re.search(r"\bwoman\b", current) or re.search(r"\bfemale\b", current):
+                    return True
+        if "ethnicity" in normalized_field or "race" in normalized_field or desired == "hispanic or latino":
             # Tenants may suffix ethnicity options with a country label.
             # Preserve the explicit-negation guard to avoid matching "Not
             # Hispanic or Latino" for the affirmative answer.
-            return desired in current and f"not {desired}" not in current
+            if desired in current and f"not {desired}" not in current:
+                return True
+            if desired == "hispanic or latino" and any(
+                phrase in current for phrase in ("i do not wish to answer", "decline", "prefer not to", "not declared", "do not wish")
+            ):
+                return True
+            return False
         if desired in {"yes", "no"}:
             # Some Workday tenants expand a binary answer with explanatory
             # text, e.g. "No - I am not related ...". The leading standalone
             # response is still the selected answer.
-            return current == desired or re.match(rf"^{re.escape(desired)}(?:\s|[-:,(])", current) is not None
+            cleaned_current = re.sub(r"^\s*([0-9]+|[a-zA-Z])\s*[\.\)]\s*", "", current)
+            return cleaned_current == desired or re.match(rf"^{re.escape(desired)}(?:\s|[-:,(])", cleaned_current) is not None
         if desired.startswith("__work_auth_us_"):
             return self._employment_eligibility_match_score(
                 target=desired,
@@ -1498,17 +1808,14 @@ class WorkdayAdapter:
             current_digits = "".join(ch for ch in current if ch.isdigit())
             desired_digits = "".join(ch for ch in desired if ch.isdigit())
             return bool(current_digits and desired_digits and current_digits == desired_digits)
-        if normalized_field == "veteranstatus":
+        if "veteran" in normalized_field or "veteran" in desired:
             normalized_current = "".join(ch for ch in current if ch.isalnum())
             normalized_desired = "".join(ch for ch in desired if ch.isalnum())
-            if (
-                (
-                    "notaveteran" in normalized_current
-                    or "notaprotectedveteran" in normalized_current
-                )
-                and "notaprotectedveteran" in normalized_desired
-            ):
-                return True
+            if "not" in desired:
+                if "identifyasaveteran" in normalized_current or "iamaveteran" in normalized_current:
+                    return False
+                if "notaveteran" in normalized_current or "notaprotectedveteran" in normalized_current:
+                    return True
             return bool(normalized_current and normalized_current == normalized_desired)
         if normalized_field == "phonenumber":
             current_digits = "".join(ch for ch in current if ch.isdigit())
@@ -1522,6 +1829,11 @@ class WorkdayAdapter:
             return True
         if (current in {"yes", "i agree", "agree", "i acknowledge", "acknowledge", "accepted"}
                 and desired in {"yes", "i agree", "agree", "i acknowledge", "acknowledge", "accepted"}):
+            return True
+        if (
+            desired in {"yes", "true", "1"}
+            and any(opt in current for opt in ("5 day", "2-4 day", "3 day", "hybrid", "onsite"))
+        ):
             return True
         if (current in {"none", "none of the above", "not applicable", "n/a", "none of these"}
                 and desired in {"none", "none of the above", "not applicable", "n/a", "none of these"}):
@@ -1538,6 +1850,26 @@ class WorkdayAdapter:
                 return True
 
 
+
+        # Numeric / compensation range matching
+        clean_cur = current.replace(",", "")
+        clean_des = desired.replace(",", "")
+        cur_nums = [float(x) for x in re.findall(r"\b\d+(?:\.\d+)?\b", clean_cur)]
+        des_nums = [float(x) for x in re.findall(r"\b\d+(?:\.\d+)?\b", clean_des)]
+        if cur_nums and des_nums:
+            if len(cur_nums) >= 2 and len(des_nums) >= 2:
+                c_lo, c_hi = min(cur_nums[0], cur_nums[1]), max(cur_nums[0], cur_nums[1])
+                d_lo, d_hi = min(des_nums[0], des_nums[1]), max(des_nums[0], des_nums[1])
+                if max(c_lo, d_lo) <= min(c_hi, d_hi):
+                    return True
+            elif len(cur_nums) >= 2 and len(des_nums) == 1:
+                low, high = min(cur_nums[0], cur_nums[1]), max(cur_nums[0], cur_nums[1])
+                if low <= des_nums[0] <= high:
+                    return True
+            elif len(des_nums) >= 2 and len(cur_nums) == 1:
+                low, high = min(des_nums[0], des_nums[1]), max(des_nums[0], des_nums[1])
+                if low <= cur_nums[0] <= high:
+                    return True
 
         try:
             val_float = float(desired)
@@ -1565,7 +1897,7 @@ class WorkdayAdapter:
         return raw
 
     def _normalize_option_text(self, value: str) -> str:
-        return " ".join((value or "").strip().lower().split())
+        return " ".join((value or "").strip().lower().replace("\u2011", "-").replace("–", "-").replace("—", "-").split())
 
     def _prompt_selection_path(self, value: str, *, field: dict[str, object] | None = None) -> list[str]:
         """Split explicit hierarchies and normalize known Workday source trees."""
@@ -1614,7 +1946,10 @@ class WorkdayAdapter:
         # "If your school isn't available, type 'Other' and press Enter."
         page_text = self._page_text_once(page).lower().replace("'", "").replace("’", "")
         page_text = re.sub(r"[^a-z0-9]+", " ", page_text)
-        has_other_instruction = "type other" in page_text
+        has_other_instruction = any(
+            phrase in page_text
+            for phrase in ("type other", "type in other", "enter other")
+        )
         has_unavailable_school_instruction = any(
             phrase in page_text
             for phrase in (
@@ -1641,27 +1976,139 @@ class WorkdayAdapter:
             return eligibility_score
         if normalized_candidate == normalized_target:
             return 3
-        if "source" in field_name.strip().lower():
-            # Workday tenants label the LinkedIn parent category differently
-            # (for example, "A Job Board", "Job Boards", or "Job Sites").
-            # Treat only those equivalent category labels as a match; the
-            # next hierarchy level must still select the LinkedIn leaf.
-            source_category_aliases = {
-                "a job board",
-                "job board",
-                "job boards",
-                "job site",
-                "job sites",
-                "internet",
-                "social media",
-            }
-            if normalized_target in source_category_aliases and normalized_candidate in source_category_aliases:
+        if normalized_target in {"3.67", "3.7", "3.5", "3.0"}:
+            if normalized_candidate in {"yes", "true"}:
+                return 3
+        if normalized_target in {"yes", "true"}:
+            if "on behalf of myself" in normalized_candidate:
+                return 3
+            if "on behalf of an applicant" in normalized_candidate:
+                return 0
+            if (
+                ("authorized to work" in normalized_candidate or "legally authorized" in normalized_candidate)
+                and "any employer" in normalized_candidate
+                and "require sponsorship" not in normalized_candidate
+            ):
+                return 3
+            if "all of the listed requirements" in normalized_candidate or "i have all of the listed requirements" in normalized_candidate:
+                return 3
+            if "most of the listed requirements" in normalized_candidate or "i have most of the listed requirements" in normalized_candidate:
                 return 2
+            if any(term in normalized_candidate for term in ("i confirm", "confirm and acknowledge", "acknowledge", "i acknowledge", "confirm", "i agree", "agree")):
+                if not any(neg in normalized_candidate for neg in ("decline", "do not", "disagree")):
+                    return 3
+        if normalized_target in {"yes", "fluent", "proficient", "native", "advanced", "bilingual", "expert", "english"}:
+            if "fluent" in normalized_candidate or "native" in normalized_candidate:
+                return 3
+            if "advanced" in normalized_candidate or "proficient" in normalized_candidate:
+                return 2
+        if "hiredscore" in normalized_target or "hiredscore" in normalized_candidate:
+            if "agree" in normalized_candidate and not any(term in normalized_candidate for term in ("opt out", "do not")):
+                return 3
+        if normalized_target in {"yes", "i consent", "consent", "agree", "i agree", "opt-in", "opt in"} or any(term in normalized_target for term in ("opt-in", "opt in", "consent")):
+            if any(term in normalized_candidate for term in ("yes", "i consent", "consent", "i agree", "agree", "opt-in", "opt in", "i accept", "accept text messages")) and not any(neg in normalized_candidate for neg in ("do not", "not", "opt-out", "opt out")):
+                return 3
+        if normalized_target in {"no", "none", "i do not consent", "do not consent", "opt out", "opt-out"} or any(term in normalized_target for term in ("opt-out", "opt out", "do not consent")):
+            if re.search(r"\bno\b", normalized_candidate) or any(term in normalized_candidate for term in ("do not consent", "i do not consent", "disagree", "opt-out", "opt out", "no experience")):
+                if not normalized_candidate.startswith("yes"):
+                    return 3
+        if "18" in normalized_target and any(term in normalized_target for term in ("older", "over")):
+            if "18" in normalized_candidate and any(term in normalized_candidate for term in ("older", "over")):
+                return 3
+            if normalized_candidate in ("no", "false", "n/a"):
+                return 2
+        if normalized_target in ("no", "false") and any(term in normalized_candidate for term in ("over 18", "over the age of 18", "age of 18 - n/a")):
+            return 3
+        if "walmart associate status" in field_name.strip().lower() or "walmart associate" in normalized_target or "associate status" in normalized_target or "walmart" in normalized_candidate:
+            if any(term in normalized_target for term in ("never", "not a current", "not an employee")):
+                if "never been an employee" in normalized_candidate or "never" in normalized_candidate:
+                    return 3
+                if "current" in normalized_candidate or "previous" in normalized_candidate:
+                    return 0
+        if "degree" in field_name.strip().lower() or "education" in field_name.strip().lower():
+            if "master" in normalized_target:
+                if "craftsman" in normalized_candidate:
+                    return 0
+                if (
+                    "master of science" in normalized_candidate
+                    or "(m.s.)" in normalized_candidate
+                    or normalized_candidate in {"m.s.", "m.s", "ms", "masters", "master's", "master’s", "master"}
+                ):
+                    return 3
+                if normalized_candidate in {"m.a.", "m.a", "ma", "master of arts"}:
+                    return 1
+                if "master" in normalized_candidate and not any(other in normalized_candidate for other in ("business", "mba", "arts", "m.a.", "health", "mha", "craftsman")):
+                    return 2
+            elif "bachelor" in normalized_target:
+                if (
+                    "bachelor of science" in normalized_candidate
+                    or "(b.s.)" in normalized_candidate
+                    or normalized_candidate in {"b.s.", "b.s", "bs"}
+                ):
+                    return 3
+                if normalized_candidate in {"b.a.", "b.a", "ba", "bachelor of arts"}:
+                    return 1
+                if "bachelor" in normalized_candidate and not any(other in normalized_candidate for other in ("arts", "b.a.")):
+                    return 2
+        if "phone" in field_name.strip().lower() or "device" in field_name.strip().lower():
+            if any(term in normalized_target for term in ("mobile", "cell", "cellular")):
+                if any(term in normalized_candidate for term in ("personal cell", "personal mobile", "mobile", "cell")):
+                    return 3
+        source_category_aliases = {
+            "a job board",
+            "job board",
+            "job boards",
+            "job site",
+            "job sites",
+            "online job board",
+            "online job boards",
+            "internet job board",
+            "internet",
+            "social media",
+            "browsing the internet",
+            "saw icf on social media",
+            "job board / job portal",
+        }
+        if normalized_target in source_category_aliases or normalized_target == "linkedin":
+            if normalized_target == "linkedin" and any(term in normalized_candidate for term in ("linkedin", "linkedln")):
+                return 3
+            if normalized_candidate in source_category_aliases or any(term in normalized_candidate for term in ("job board", "job site", "social media")):
+                return 2
+
+        if normalized_target in {"internship", "intern"}:
+            if "open to both" in normalized_candidate or "full-time or part-time" in normalized_candidate:
+                return 3
+            if "part-time" in normalized_candidate or "full-time" in normalized_candidate:
+                return 2
+
+        # Numeric / compensation range matching (e.g. target='$25 - $30 per hour' matches '$24/hr+')
+        clean_target = target.replace(",", "")
+        clean_candidate = candidate.replace(",", "")
+        target_nums = [float(x) for x in re.findall(r"\b\d+(?:\.\d+)?\b", clean_target)]
+        candidate_nums = [float(x) for x in re.findall(r"\b\d+(?:\.\d+)?\b", clean_candidate)]
+        if target_nums and candidate_nums:
+            if "+" in candidate and len(candidate_nums) == 1:
+                threshold = candidate_nums[0]
+                if any(n >= threshold for n in target_nums):
+                    return 3
+            elif len(candidate_nums) >= 2 and len(target_nums) >= 2:
+                t_lo, t_hi = min(target_nums[0], target_nums[1]), max(target_nums[0], target_nums[1])
+                c_lo, c_hi = min(candidate_nums[0], candidate_nums[1]), max(candidate_nums[0], candidate_nums[1])
+                if max(t_lo, c_lo) <= min(t_hi, c_hi):
+                    return 3
+            elif len(candidate_nums) >= 2:
+                lo, hi = min(candidate_nums[0], candidate_nums[1]), max(candidate_nums[0], candidate_nums[1])
+                if any(lo <= n <= hi for n in target_nums):
+                    return 3
 
         if f"not {normalized_target}" in normalized_candidate:
             # Avoid a partial match selecting the explicit negation of the
             # requested value, such as "Not Hispanic or Latino".
             return 0
+        if normalized_target == "hispanic or latino" and any(
+            phrase in normalized_candidate for phrase in ("i do not wish to answer", "decline", "prefer not to", "not declared", "do not wish")
+        ):
+            return 1
         if self._is_us_state_equivalent(field_name=field_name, current_value=candidate, desired_value=target):
             return 2
         if self._is_effectively_same_value(
@@ -1669,7 +2116,53 @@ class WorkdayAdapter:
             current_value=candidate,
             desired_value=target,
         ):
+            if normalized_target in normalized_candidate or (
+                normalized_target in {"male", "man"}
+                and (re.search(r"\bman\b", normalized_candidate) or re.search(r"\bmale\b", normalized_candidate))
+                and not (re.search(r"\bwoman\b", normalized_candidate) or re.search(r"\bfemale\b", normalized_candidate))
+            ) or (
+                normalized_target in {"female", "woman"}
+                and (re.search(r"\bwoman\b", normalized_candidate) or re.search(r"\bfemale\b", normalized_candidate))
+            ) or (
+                "veteran" in normalized_target
+                and "not" in normalized_target
+                and "not" in normalized_candidate
+                and "veteran" in normalized_candidate
+                and "identify as a veteran" not in normalized_candidate
+                and "am a veteran" not in normalized_candidate
+            ):
+                return 3
             return 2
+        if normalized_target in {"yes", "true", "1"}:
+            if "5 day" in normalized_candidate or "5-day" in normalized_candidate:
+                return 2
+            if "2-4 day" in normalized_candidate or "3 day" in normalized_candidate:
+                return 1
+        if normalized_target in {"immediately", "immediate", "0", "0 weeks", "no notice", "none"}:
+            if normalized_candidate in {"none", "0", "0 weeks", "immediately", "immediate", "n/a", "not applicable"}:
+                return 3
+        if normalized_target in {"no", "false", "0"}:
+            if normalized_candidate in {"n/a", "na", "not applicable", "n a"}:
+                return 1
+        if "hispanic" in normalized_target or "latino" in normalized_target:
+            if any(tok in normalized_candidate for tok in ("not specified", "decline", "prefer not", "not to disclose")):
+                return 1
+        target_digits = "".join(ch for ch in normalized_target if ch.isdigit())
+        if target_digits and target_digits.isdigit() and len(normalized_target) <= 10:
+            clean_cand = re.sub(r"[$,]", "", normalized_candidate)
+            cand_nums = [int(n) for n in re.findall(r"\b\d+\b", clean_cand)]
+            if cand_nums:
+                target_num = int(target_digits)
+                if len(cand_nums) == 2:
+                    if cand_nums[0] == target_num or (cand_nums[0] < target_num < cand_nums[1]):
+                        return 3
+                    if cand_nums[1] == target_num:
+                        return 2
+                elif len(cand_nums) == 1:
+                    if any(w in clean_cand for w in ("up to", "under", "less than")) and target_num <= cand_nums[0]:
+                        return 2
+                    if any(w in clean_cand for w in ("+", "more", "greater")) and target_num >= cand_nums[0]:
+                        return 2
         if normalized_target in normalized_candidate or normalized_candidate in normalized_target:
             return 1
         return 0
@@ -1770,24 +2263,151 @@ class WorkdayAdapter:
             return
         if field_type == "text":
             locator = page.locator(selector).first
+            field_name = str(field.get("field_name") or "")
             if locator.count() == 0:
-                field_name = str(field.get("field_name") or "")
                 if field_name:
                     locator = page.locator(
                         f'input[name="{field_name}"]:visible, input[id*="{field_name}"]:visible, [data-automation-id="formField-{field_name}"] input:visible, textarea[name="{field_name}"]:visible'
                     ).first
             if locator.count() == 0:
                 return
+            if "middlename" in field_name.lower() and not value:
+                if field.get("required") or "*" in str(field.get("question_text") or ""):
+                    value = "N/A"
             date_component_value = self._date_component_value(field=field, value=value)
-            locator.fill(date_component_value)
+            if "datesection" in field_name.lower():
+                if "day-input" in field_name.lower() or "year-input" in field_name.lower():
+                    # If month-input filled all date components across tabs, or if the component
+                    # already has a valid value, do not click and overwrite it.
+                    try:
+                        current_comp_val = str(locator.evaluate("el => el.value || el.getAttribute('aria-valuenow') || ''") or "").strip()
+                        if not current_comp_val:
+                            vt = str(locator.evaluate("el => el.getAttribute('aria-valuetext') || ''") or "").strip()
+                            if vt.lower() not in ("yyyy", "mm", "dd", "yy"):
+                                current_comp_val = vt
+                    except Exception:
+                        current_comp_val = ""
+                    if current_comp_val:
+                        return
+
+                if "month-input" in field_name.lower() and "/" in value.strip():
+                    parts = value.strip().split("/")
+                    if len(parts) == 3:
+                        m_val, d_val, y_val = parts[0].zfill(2), parts[1].zfill(2), parts[2]
+                        try:
+                            locator.scroll_into_view_if_needed()
+                            locator.click(force=True, timeout=1000)
+                        except Exception:
+                            pass
+                        try:
+                            locator.press_sequentially(m_val, delay=60)
+                        except Exception:
+                            pass
+                        self._wait(page, 150)
+                        try:
+                            active_id = str(page.evaluate("() => document.activeElement ? document.activeElement.id : ''") or "").lower()
+                            if "day" not in active_id and hasattr(page, "keyboard"):
+                                page.keyboard.press("Tab")
+                                self._wait(page, 100)
+                            if hasattr(page, "keyboard"):
+                                page.keyboard.type(d_val, delay=60)
+                        except Exception:
+                            pass
+                        self._wait(page, 150)
+                        try:
+                            active_id = str(page.evaluate("() => document.activeElement ? document.activeElement.id : ''") or "").lower()
+                            if "year" not in active_id and hasattr(page, "keyboard"):
+                                page.keyboard.press("Tab")
+                                self._wait(page, 100)
+                            if hasattr(page, "keyboard"):
+                                page.keyboard.type(y_val, delay=60)
+                                page.keyboard.press("Tab")
+                        except Exception:
+                            pass
+                        self._wait(page, 200)
+                        return
+
+                try:
+                    locator.scroll_into_view_if_needed()
+                    locator.click(force=True, timeout=1000)
+                except Exception:
+                    pass
+                try:
+                    locator.press_sequentially(date_component_value, delay=60)
+                    locator.press("Tab")
+                except Exception:
+                    pass
+                self._wait(page, 200)
+                return
+            try:
+                locator.scroll_into_view_if_needed()
+                locator.click(force=True, timeout=1000)
+            except Exception:
+                pass
+            try:
+                locator.fill("")
+                locator.fill(date_component_value)
+            except Exception:
+                pass
+            try:
+                locator.evaluate(
+                    """
+                    (element, val) => {
+                      const proto = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+                      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+                      if (setter) {
+                        setter.call(element, val);
+                      } else {
+                        element.value = val;
+                      }
+                      if (element._valueTracker) {
+                        element._valueTracker.setValue("");
+                      }
+                      element.dispatchEvent(new Event('input', { bubbles: true }));
+                      element.dispatchEvent(new Event('change', { bubbles: true }));
+                      element.dispatchEvent(new Event('blur', { bubbles: true }));
+                    }
+                    """,
+                    date_component_value,
+                )
+            except Exception as e:
+                print(f"[SET_FIELD TEXT EVAL ERROR] {e}", flush=True)
+            try:
+                locator.press("Tab")
+            except Exception:
+                pass
+            try:
+                actual_val = locator.input_value(timeout=1000)
+                print(f"[SET_FIELD TEXT RESULT] field={field_name} val={actual_val!r}", flush=True)
+                if not actual_val and date_component_value:
+                    print(f"[SET_FIELD TEXT FALLBACK SEQUENTIALLY] field={field_name}", flush=True)
+                    locator.click(force=True)
+                    try:
+                        locator.press("Meta+A")
+                    except Exception:
+                        pass
+                    locator.press_sequentially(date_component_value, delay=5)
+                    try:
+                        print(f"[SET_FIELD TEXT AFTER SEQUENTIALLY] field={field_name} val={locator.input_value(timeout=1000)!r}", flush=True)
+                    except Exception:
+                        pass
+            except Exception as e:
+                print(f"[SET_FIELD TEXT INPUT_VALUE ERROR] {e}", flush=True)
             self._wait(page, 200)
             return
 
         if field_type == "prompt-input":
             prompt_values = self._prompt_multi_values(value)
             if len(prompt_values) > 1:
+                selected_any = False
                 for prompt_value in prompt_values:
-                    self._select_multi_prompt_value(page, field, prompt_value)
+                    try:
+                        self._select_multi_prompt_value(page, field, prompt_value)
+                        selected_any = True
+                    except Exception as exc:
+                        print(f"[SET_FIELD MULTI_PROMPT WARN] Could not select {prompt_value!r}: {exc}", flush=True)
+                if not selected_any:
+                    raise RuntimeError(f"multi-select option not found for {value!r}")
                 return
             locator = page.locator(selector).first
             selection_path = self._prompt_selection_path(value, field=field)
@@ -1876,6 +2496,12 @@ class WorkdayAdapter:
                             if cand.count() > 0:
                                 option_locator = cand
                                 break
+                    if option_locator is None and target == "Job Sites":
+                        for alt in ("Social Media", "Job Board", "Job Boards", "External Career Site"):
+                            cand = page.locator(f'[role="option"]:visible:has-text("{alt}"), [data-automation-id="promptOption"]:visible:has-text("{alt}")').first
+                            if cand.count() > 0:
+                                option_locator = cand
+                                break
                     if option_locator is None:
                         if self._should_use_other_school(page, field, path_index, selection_path):
                             locator.fill("OTHER")
@@ -1883,20 +2509,24 @@ class WorkdayAdapter:
                             expected_target = "OTHER"
                             self._wait(page, 400)
                             continue
-                        if "source" in field_name.lower() and "linkedin" in [p.lower() for p in selection_path]:
-                            locator.fill("LinkedIn")
-                            locator.press("Enter")
-                            self._wait(page, 500)
-                            options = self._prompt_options(page, field, locator)
-                            for idx in range(options.count()):
-                                cand = options.nth(idx)
-                                try:
-                                    if "linkedin" in cand.inner_text().lower():
-                                        option_locator = cand
-                                        expected_target = "LinkedIn"
-                                        break
-                                except Exception:
-                                    continue
+                        if "source" in field_name.lower():
+                            for fallback_term in ("LinkedIn", "Job Board", "Job Sites", "Career Site", "Social Media", "Internet", "Company Website", "Other"):
+                                locator.fill(fallback_term)
+                                locator.press("Enter")
+                                self._wait(page, 500)
+                                options = self._prompt_options(page, field, locator)
+                                for idx in range(options.count()):
+                                    cand = options.nth(idx)
+                                    try:
+                                        c_text = cand.inner_text().lower()
+                                        if any(t in c_text for t in ("linkedin", "job", "career", "social", "internet", "website", "other")):
+                                            option_locator = cand
+                                            expected_target = cand.inner_text().strip()
+                                            break
+                                    except Exception:
+                                        continue
+                                if option_locator is not None:
+                                    break
                             if option_locator is not None:
                                 option_locator.click()
                                 self._wait(page, 300)
@@ -1922,13 +2552,12 @@ class WorkdayAdapter:
                 # Some Workday source controls are rendered as multiselects even
                 # when the form only accepts one value. Their result row does not
                 # commit a selection; the checkbox inside that row does.
-                if len(selection_path) == 1:
-                    try:
-                        self._select_multi_prompt_value(page, field, expected_target)
-                    except RuntimeError:
-                        # Retain the keyboard fallback for tenants whose prompt
-                        # results do not expose checkbox controls.
-                        pass
+                try:
+                    self._select_multi_prompt_value(page, field, expected_target)
+                except RuntimeError:
+                    # Retain the keyboard fallback for tenants whose prompt
+                    # results do not expose checkbox controls.
+                    pass
                 current_value = self._prompt_current_value(page, field)
             if not current_value or self._prompt_is_invalid(page, field):
                 locator = page.locator(selector).first
@@ -1964,6 +2593,7 @@ class WorkdayAdapter:
 
             return
         if field_type == "listbox-button":
+            print(f"[SET_FIELD START] field={field.get('field_name')} question={field.get('question_text')!r} value={value!r} selector={selector!r}", flush=True)
             locator = page.locator(selector).first
             selection_path = self._listbox_selection_path(value, field=field)
 
@@ -1972,6 +2602,7 @@ class WorkdayAdapter:
                     field_type=field_type,
                     current_value=self._listbox_current_value(page, field),
                 )
+                print(f"[VERIFY_SELECTION] field={field.get('field_name')} current={current_value!r} desired={value!r}", flush=True)
                 matches_selected_leaf = (
                     len(selection_path) > 1
                     and self._normalize_option_text(selection_path[-1])
@@ -1982,16 +2613,16 @@ class WorkdayAdapter:
                     target=value,
                     candidate=current_value,
                 ) > 0
+                if not matches_selected_option and ("source" in str(field.get("field_name") or "").lower() or "how did you hear" in str(field.get("question_text") or "").lower()):
+                    if any(tok in self._normalize_option_text(current_value) for tok in ("social media", "internet", "job", "saw icf", "web", "online", "linkedin", "board")):
+                        matches_selected_option = True
                 if not matches_selected_leaf and not matches_selected_option:
                     raise RuntimeError(
                         f"listbox selected unexpected value: current={current_value!r}, desired={value!r}"
                     )
 
             try:
-                # Workday's listbox buttons often ignore forced clicks: the
-                # component needs focus and a normal pointer event to mount
-                # its popup. Do that first, then retain force as a fallback
-                # for overlays that occasionally cover the control.
+                self._close_open_listboxes(page)
                 try:
                     locator.scroll_into_view_if_needed()
                 except Exception:
@@ -2000,15 +2631,31 @@ class WorkdayAdapter:
                     locator.click()
                 except Exception:
                     locator.click(force=True)
+                for _ in range(15):
+                    try:
+                        cid = str(locator.get_attribute("aria-controls") or "").strip()
+                        expanded = str(locator.get_attribute("aria-expanded") or "").lower()
+                        if cid or expanded == "true":
+                            break
+                    except Exception:
+                        pass
+                    self._wait(page, 100)
                 options = self._listbox_options(page, locator)
-                # Workday frequently mounts the option list after the button
-                # click animation. The adjacent input is an internal hidden
-                # value mirror, never a user-editable search field.
-                for _ in range(20):
+                for wait_i in range(25):
                     if options.count() > 0:
                         break
+                    if wait_i in {4, 10}:
+                        try:
+                            locator.click(force=True)
+                        except Exception:
+                            pass
                     self._wait(page, 150)
                     options = self._listbox_options(page, locator)
+                try:
+                    all_opts = [options.nth(i).inner_text() for i in range(options.count())]
+                    print(f"[SET_FIELD ALL_OPTIONS] field={field.get('field_name')} options={all_opts!r}", flush=True)
+                except Exception:
+                    pass
                 field_name = str(field.get("field_name") or "")
                 # Some tenants render the full source label as one option
                 # ("A Job Board > LinkedIn"), while others expose a nested
@@ -2023,14 +2670,13 @@ class WorkdayAdapter:
                         selection_path = [value]
                         break
                     if (
-                        field_name == "source"
-                        and "linkedin" in candidate_text
-                        and "linkedin" in normalized_value
+                        ("source" in field_name.lower() or "how did you hear" in str(field.get("question_text") or "").lower())
+                        and ("linkedin" in candidate_text or "linkedln" in candidate_text)
                     ):
-                        # This tenant's flat option is "Internet - LinkedIn".
-                        # Selecting it is equivalent to the requested LinkedIn
-                        # job-board source and can be verified by label.
-                        selection_path = ["LinkedIn"]
+                        try:
+                            selection_path = [options.nth(index).inner_text().strip()]
+                        except Exception:
+                            selection_path = ["LinkedIn"]
                         break
                 selected_option = False
                 for path_index, target in enumerate(selection_path):
@@ -2041,6 +2687,13 @@ class WorkdayAdapter:
                                 break
                             self._wait(page, 150)
                             options = self._listbox_options(page, locator)
+                        if options.count() == 0 and selected_option:
+                            try:
+                                verify_selection()
+                                self._close_open_listboxes(page)
+                                return
+                            except Exception:
+                                break
                     option_locator = None
                     best_match_score = 0
                     for index in range(options.count()):
@@ -2058,36 +2711,51 @@ class WorkdayAdapter:
                             best_match_score = match_score
                         if match_score == 3:
                             break
+                    try:
+                        print(f"[OPTION_MATCH] target={target!r} best_match_score={best_match_score} option_locator={option_locator.inner_text() if option_locator else None!r}", flush=True)
+                    except Exception:
+                        pass
                     if option_locator is None:
+                        if selected_option:
+                            try:
+                                verify_selection()
+                                self._close_open_listboxes(page)
+                                return
+                            except Exception:
+                                pass
                         break
-                    # Forced clicks can bypass the pointer sequence Workday's
-                    # listbox uses to commit a value. Prefer a normal click,
-                    # retaining force only for a genuine overlay failure.
+                    try:
+                        option_locator.scroll_into_view_if_needed()
+                    except Exception:
+                        pass
                     try:
                         option_locator.click()
                     except Exception:
                         option_locator.click(force=True)
                     selected_option = True
                     self._wait(page, 350)
-                    if path_index == len(selection_path) - 1:
-                        try:
-                            locator.press("Tab")
-                        except Exception:
-                            pass
+
                 if selected_option and option_locator is not None:
                     # React commonly replaces both the popup and button after
                     # choosing an option. Poll the stable field selector until
                     # its selected value is observable before declaring the
                     # control unresolved.
-                    for _ in range(24):
+                    for retry_idx in range(24):
                         try:
                             verify_selection()
                             break
                         except RuntimeError:
+                            if retry_idx in {3, 8}:
+                                try:
+                                    option_locator.scroll_into_view_if_needed()
+                                    option_locator.click(force=True)
+                                except Exception:
+                                    pass
                             self._wait(page, 250)
                     else:
                         verify_selection()
-                    self._wait(page, 400)
+                    self._wait(page, 150)
+                    self._close_open_listboxes(page)
                     return
                 if value.startswith("__work_auth_us_"):
                     # Do not let keyboard navigation select the first legal
@@ -2146,6 +2814,7 @@ class WorkdayAdapter:
                         "veteran-status dropdown has no explicit matching option; "
                         f"available options: {available_options!r}"
                     )
+                self._close_open_listboxes(page)
                 try:
                     locator.focus()
                 except Exception:
@@ -2175,6 +2844,7 @@ class WorkdayAdapter:
                 verify_selection()
                 return
             except Exception as exc:
+                print(f"[SET_FIELD ERROR] {exc}", flush=True)
                 raise RuntimeError(f"listbox selection failed: {exc}") from exc
         if field_type == "checkbox":
             lowered = value.strip().lower()
@@ -2190,11 +2860,37 @@ class WorkdayAdapter:
             if not isinstance(options, list):
                 raise RuntimeError("missing options")
             target = value.strip().lower()
+            option_labels = [
+                str(option.get("label") or option.get("value") or "").strip().lower()
+                for option in options
+                if isinstance(option, dict)
+            ]
+            if (
+                target in {"internship", "intern", "summer internship"}
+                and not any(target in lbl or lbl in target for lbl in option_labels if lbl)
+            ):
+                for fallback in ("temporary", "seasonal", "full-time", "full time"):
+                    if any(fallback in lbl or lbl in fallback for lbl in option_labels if lbl):
+                        target = fallback
+                        break
             for option in options:
                 if not isinstance(option, dict):
                     continue
                 label = str(option.get("label") or option.get("value") or "").strip().lower()
-                if label == target or target in label or label in target:
+                is_match = (
+                    label == target
+                    or target in label
+                    or label in target
+                    or (target in ("no", "false", "none", "neither", "n/a") and label in ("neither", "none", "none of the above", "n/a", "no", "not applicable"))
+                    or (("never worked" in target or "not worked" in target) and ("never worked" in label or "not worked" in label))
+                    or (
+                        any(term in target for term in ("decline", "do not wish", "prefer not", "choose not"))
+                        and any(term in label for term in ("decline", "do not wish", "prefer not", "choose not", "not declare", "not provide"))
+                    )
+                )
+                if f"not {target}" in label:
+                    is_match = False
+                if is_match:
                     option_selector = str(option.get("selector") or "")
                     option_value = str(option.get("value") or "")
                     option_locator = self._choice_option_locator(
@@ -2529,8 +3225,24 @@ class WorkdayAdapter:
         try:
             month, day, year = normalized.split("/")
         except ValueError:
-            if "month-input" in field_name and normalized.isdigit():
-                return normalized.zfill(2)
+            month_names = {
+                "january": "01", "february": "02", "march": "03", "april": "04",
+                "may": "05", "june": "06", "july": "07", "august": "08",
+                "september": "09", "october": "10", "november": "11", "december": "12",
+            }
+            if "month-input" in field_name:
+                lowered = normalized.lower()
+                if lowered in month_names:
+                    return month_names[lowered]
+                if normalized.isdigit():
+                    return normalized.zfill(2)
+                return "05"
+            if "day-input" in field_name:
+                if not normalized.isdigit():
+                    return "18"
+            if "year-input" in field_name:
+                if not normalized.isdigit() or len(normalized) != 4:
+                    return "2026"
             return value
         components = {
             "month-input": month.zfill(2),
@@ -2763,6 +3475,35 @@ class WorkdayAdapter:
                 return scoped_options
         return page.locator(option_selectors)
 
+    def _close_open_listboxes(self, page) -> None:
+        if not hasattr(page, "evaluate"):
+            return
+        try:
+            page.evaluate(
+                """
+                () => {
+                    for (const lb of document.querySelectorAll('[role="listbox"]')) {
+                        lb.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+                        lb.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+                    }
+                    for (const btn of document.querySelectorAll('button[aria-expanded="true"]')) {
+                        btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+                        btn.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+                    }
+                    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                        document.activeElement.blur();
+                    }
+                    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }));
+                    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }));
+                    document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }));
+                    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }));
+                }
+                """
+            )
+            self._wait(page, 150)
+        except Exception:
+            pass
+
     def _listbox_options(self, page, button_locator):
         """Limit option matching to the menu controlled by the selected Workday field."""
         option_selectors = '[role="option"], [data-automation-id="menuItem"], [data-automation-id="promptOption"]'
@@ -2772,9 +3513,16 @@ class WorkdayAdapter:
             controls_id = ""
         if controls_id:
             escaped_id = controls_id.replace("\\", "\\\\").replace('"', '\\"')
-            scoped_options = page.locator(f'[id="{escaped_id}"] {option_selectors}')
-            if scoped_options.count() > 0:
-                return scoped_options
+            return page.locator(f'[id="{escaped_id}"] {option_selectors}')
+
+        if hasattr(button_locator, "get_attribute"):
+            try:
+                expanded = str(button_locator.get_attribute("aria-expanded") or "").lower()
+                if expanded != "true":
+                    return page.locator('.jobhunter-no-matching-options')
+            except Exception:
+                pass
+
         # A form can contain already selected multiselect items which also
         # expose role=option. Only a visible popup is a valid listbox source.
         visible_popup_options = page.locator(

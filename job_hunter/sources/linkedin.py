@@ -14,6 +14,9 @@ LOG = logging.getLogger(__name__)
 
 DETAIL_TEXT_SCRIPT = """
 () => {
+  const isSearchPage = window.location.pathname.includes('/jobs/search') || window.location.pathname.includes('/search');
+  const minLeft = isSearchPage ? window.innerWidth * 0.3 : 0;
+
   const selectors = [
     '#job-details',
     '.show-more-less-html__markup',
@@ -26,11 +29,14 @@ DETAIL_TEXT_SCRIPT = """
     '.jobs-description',
   ];
   for (const selector of selectors) {
-    const node = document.querySelector(selector);
-    if (node && (node.innerText || '').trim().length > 30) {
-      return (node.innerText || '').trim();
+    for (const node of Array.from(document.querySelectorAll(selector))) {
+      const rect = node.getBoundingClientRect();
+      if (rect.left >= minLeft && (node.innerText || '').trim().length > 30) {
+        return (node.innerText || '').trim();
+      }
     }
   }
+
   let best = '';
   const searchPhrases = [
     'about the job',
@@ -47,12 +53,23 @@ DETAIL_TEXT_SCRIPT = """
     'qualifications',
     'requisitos',
   ];
-  for (const node of Array.from(document.querySelectorAll('main, section, article, div'))) {
-    const text = (node.innerText || '').trim();
-    if (!text) continue;
-    const lower = text.toLowerCase();
+  const tags = isSearchPage ? 'div, section, article' : 'main, section, article, div';
+  for (const node of Array.from(document.querySelectorAll(tags))) {
+    const rect = node.getBoundingClientRect();
+    if (rect.left < minLeft || rect.width < 150) continue;
+    const t = (node.innerText || '').trim();
+    if (!t || t.length < 100) continue;
+    const lower = t.toLowerCase();
     if (searchPhrases.some(phrase => lower.includes(phrase))) {
-      if (text.length > best.length) best = text;
+      if (!best) {
+        best = t;
+      } else if (t.length >= 400) {
+        if (best.length < 400 || t.length < best.length) {
+          best = t;
+        }
+      } else if (best.length < 400 && t.length > best.length) {
+        best = t;
+      }
     }
   }
   return best;
@@ -239,6 +256,42 @@ JOB_CANDIDATES_SCRIPT = """
 }
 """
 
+SEARCH_PANE_STATUS_SCRIPT = """
+() => {
+  const minLeft = window.innerWidth * 0.3;
+  const parents = Array.from(document.querySelectorAll('div, main, section, article')).filter(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.left >= minLeft && rect.width > 200 && rect.height > 200;
+  });
+  const root = parents.find(el => {
+    const p = el.parentElement;
+    if (!p) return true;
+    const r = p.getBoundingClientRect();
+    return r.left < minLeft;
+  });
+  const paneText = root ? (root.innerText || '') : '';
+  const repostRegex = /(?:\\b(?:re[- ]?posted|compartido|se\\s+volvi[oó]\\s+a\\s+publicar|vuelto\\s+a\\s+publicar)\\b)/i;
+  const closedRegex = /(?:no longer accepting applications|no longer accepting applicants|applications are no longer being accepted|this job is no longer available|this job has been closed|ya no acepta solicitudes|ya no se aceptan solicitudes)/i;
+
+  const topLines = paneText.split('\\n').map(l => l.trim()).filter(Boolean).slice(0, 40);
+  const topBlob = topLines.join(' \\n ');
+
+  let isReposted = repostRegex.test(topBlob);
+  if (!isReposted) {
+    const leaves = Array.from(document.querySelectorAll('strong, span, p, div, time, em')).filter(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.left >= minLeft && rect.width > 0 && rect.height > 0 && el.children.length === 0;
+    });
+    if (leaves.some(el => repostRegex.test((el.innerText || '').trim()))) {
+      isReposted = true;
+    }
+  }
+  const isClosed = closedRegex.test(topBlob);
+  return { is_reposted: isReposted, is_closed: isClosed };
+}
+"""
+
+
 RELATIVE_AGE_RE = re.compile(
     r"\b(?:(?:reposted|posted)\s*)?(?:(?:hace)\s*)?(\d+)\s*(hours?|hrs?|hr|days?|d|weeks?|wks?|wk|months?|mos?|mo|horas?|d[ií]as?|semanas?|meses?)\s*(?:ago)?\b",
     re.IGNORECASE,
@@ -292,6 +345,30 @@ GENERIC_NOISE_LINES = {
     "early applicant",
     "see how you compare",
     "ve cómo encajas",
+    "easy",
+    "company",
+    "empresa",
+    "remote",
+    "remoto",
+    "hybrid",
+    "híbrido",
+    "on-site",
+    "onsite",
+    "presencial",
+    "past 24 hours",
+    "últimas 24 horas",
+    "experience level",
+    "nivel de experiencia",
+    "employment type",
+    "tipo de empleo",
+    "under 10 applicants",
+    "menos de 10 solicitudes",
+    "in my network",
+    "en mi red",
+    "all filters",
+    "todos los filtros",
+    "benefits found in job post",
+    "beneficios encontrados en la publicación",
 }
 STOP_MARKERS = {
     "seniority level",
@@ -415,6 +492,11 @@ INVALID_HEADER_PREFIXES = (
     "tailor my resume",
     "create cover letter",
     "help me stand out",
+    "benefits found in job post",
+    "beneficios encontrados en la publicación",
+    "easy apply",
+    "easy",
+    "company",
 )
 
 
@@ -638,11 +720,11 @@ class LinkedInSource(SourceConnector):
                     if len(pane_text) >= _DETAIL_MIN_LENGTH:
                         detail_text = pane_text
                         external_apply_url = _extract_external_apply_url_from_page(page)
-                        body_text = str(page.locator("body").inner_text() or "")
-                        if _is_linkedin_closed(body_text.splitlines()[:60]):
+                        pane_status = page.evaluate(SEARCH_PANE_STATUS_SCRIPT) or {}
+                        if bool(pane_status.get("is_closed")):
                             LOG.info("linkedin_job_skipped_closed url=%s", job_url)
                             continue
-                        if _is_reposted_text(" \n ".join(body_text.splitlines()[:60])):
+                        if bool(pane_status.get("is_reposted")):
                             LOG.info("linkedin_job_skipped_reposted url=%s", job_url)
                             continue
                     elif job_url:
@@ -1072,12 +1154,12 @@ def _parse_detail_text(detail_text: str) -> dict[str, str]:
             break
         header_age_lines.append(line)
     header_preview = [_clean_location(line) for line in header_lines[:4]]
-    if len(header_preview) >= 3 and _looks_like_role_title(header_preview[1]) and not _looks_like_role_title(header_preview[0]):
+    if len(header_preview) >= 3 and _looks_like_role_title(header_preview[1]) and not _looks_like_role_title(header_preview[0]) and _is_valid_company(header_preview[0]):
         company = header_preview[0]
         title = header_preview[1]
         location = header_preview[2] if _looks_like_location(header_preview[2]) else location
         header_lines = header_lines[3:]
-    if len(header_lines) >= 2 and _looks_like_role_title(header_lines[1]) and not _looks_like_role_title(header_lines[0]):
+    if len(header_lines) >= 2 and _looks_like_role_title(header_lines[1]) and not _looks_like_role_title(header_lines[0]) and _is_valid_company(header_lines[0]):
         company = header_lines[0]
         title = header_lines[1]
         header_lines = header_lines[2:]
@@ -1167,6 +1249,8 @@ def _is_header_chrome_line(lowered: str) -> bool:
         return True
     if _looks_like_age_line(lowered) or _looks_like_location(lowered) or _looks_like_compensation_line(lowered):
         return True
+    if re.search(r"^(?:•\s*)?[123](?:st|nd|rd)\+?$", lowered) or re.search(r"\b[123](?:st|nd|rd)\s*degree\b", lowered):
+        return True
     if any(phrase in lowered for phrase in (
         "antiguos alumnos",
         "alumnos trabajan",
@@ -1227,7 +1311,12 @@ def _build_row(
     use_detail_company = _is_valid_company(detail_company)
     if use_detail_company and _normalize_title_token(detail_company) == _normalize_title_token(title) and _normalize_title_token(card_company) != _normalize_title_token(title):
         use_detail_company = False
-    company = detail_company if use_detail_company else card_company
+    if not use_detail_company and _is_valid_company(card_company):
+        company = card_company
+    elif use_detail_company and _is_valid_company(card_company) and (detail_company.lower() in GENERIC_NOISE_LINES or not detail_company):
+        company = card_company
+    else:
+        company = detail_company if use_detail_company else card_company
     company = _clean_company(company)
 
     detail_location = str(detail.get("location") or "").strip()
@@ -1344,6 +1433,8 @@ def _looks_like_location(value: str) -> bool:
     value = _clean_location(value)
     if len(value) > 120:
         return False
+    if re.search(r",\s*(?:inc|llc|corp|corporation|ltd|limited|gmbh|co|sa|srl|pty|plc)\.?$", value, re.IGNORECASE):
+        return False
     if LOCATION_HINT_RE.search(value):
         words = value.split()
         if len(words) > 1 and "," not in value and not any(mod in value.lower() for mod in ("remote", "remoto", "hybrid", "híbrido", "on-site", "onsite", "presencial", "united states", "estados unidos")):
@@ -1449,6 +1540,12 @@ def _clean_location(value: str) -> str:
 
 def _clean_company(value: str) -> str:
     cleaned = re.sub(r"\s+", " ", value).strip()
+    if "•" in cleaned:
+        prefix = cleaned.split("•")[0].strip()
+        if prefix and not re.search(r"^[123](?:st|nd|rd)\+?$", prefix.lower()):
+            cleaned = prefix
+        else:
+            return ""
     while cleaned and _starts_with_noise_prefix(cleaned.lower()):
         parts = cleaned.split(" ", 4)
         if len(parts) <= 1:
@@ -1464,6 +1561,8 @@ def _clean_company(value: str) -> str:
         cleaned = re.sub(r"(?<=\D)\s+\d+$", "", cleaned).strip()
     lowered = cleaned.lower()
     if lowered in GENERIC_NOISE_LINES or _starts_with_noise_prefix(lowered):
+        return ""
+    if re.search(r"^(?:•\s*)?[123](?:st|nd|rd)\+?$", lowered):
         return ""
     if any(phrase in lowered for phrase in ("work here", "works here", "early applicant", "alumni")):
         return ""
@@ -1504,6 +1603,12 @@ def _is_valid_title(value: str) -> bool:
 def _is_valid_company(value: str) -> bool:
     lowered = value.strip().lower()
     if not lowered:
+        return False
+    if "•" in value:
+        return False
+    if re.search(r"^(?:•\s*)?[123](?:st|nd|rd)\+?$", lowered):
+        return False
+    if lowered in GENERIC_NOISE_LINES or lowered in START_DESCRIPTION_MARKERS:
         return False
     if any(lowered.startswith(prefix) for prefix in INVALID_HEADER_PREFIXES):
         return False

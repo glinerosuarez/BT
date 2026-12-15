@@ -41,13 +41,18 @@ from job_hunter.sources import (
     AppleJobsSource,
     AshbySource,
     ArbeitnowSource,
+    BuiltInSource,
     GithubRepoSource,
     HandshakeSource,
     HiringCafeSource,
     InterstrideSource,
+    JackAndJillSource,
     RippleMatchSource,
     GreenhouseSource,
     LeverSource,
+    VcBoardsSource,
+    WellfoundSource,
+    WorkAtAStartupSource,
     LinkedInSource,
     RemotiveSource,
     RssSource,
@@ -433,6 +438,52 @@ def build_sources(settings: Settings, store: JobStore | None = None) -> list[Sou
             )
         )
 
+    # Startup Sources: Y Combinator Work at a Startup, Getro VC Portfolio Boards, Built In, Wellfound
+    if getattr(settings, "use_workatastartup", False) and getattr(settings, "workatastartup_search_urls", []):
+        sources.append(
+            WorkAtAStartupSource(
+                search_urls=settings.workatastartup_search_urls,
+                max_results=getattr(settings, "workatastartup_max_results", 50),
+                fetch_details=getattr(settings, "workatastartup_fetch_details", True),
+            )
+        )
+    if getattr(settings, "use_vc_boards", False) and getattr(settings, "vc_board_urls", []):
+        sources.append(
+            VcBoardsSource(
+                board_urls=settings.vc_board_urls,
+                max_results_per_board=getattr(settings, "vc_boards_max_results", 25),
+            )
+        )
+    if getattr(settings, "use_builtin", False) and getattr(settings, "builtin_search_urls", []):
+        sources.append(
+            BuiltInSource(
+                search_urls=settings.builtin_search_urls,
+                max_results_per_url=getattr(settings, "builtin_max_results", 20),
+            )
+        )
+    if getattr(settings, "use_wellfound", False) and getattr(settings, "wellfound_search_urls", []):
+        sources.append(
+            WellfoundSource(
+                search_urls=settings.wellfound_search_urls,
+                profile_dir=settings.wellfound_profile_dir,
+                headless=getattr(settings, "wellfound_headless", True),
+                max_results=getattr(settings, "wellfound_max_results", 25),
+                page_timeout_seconds=getattr(settings, "wellfound_page_timeout_seconds", 30),
+                browser_backend=getattr(settings, "browser_backend", "playwright"),
+            )
+        )
+    if getattr(settings, "use_jackandjill", False) and getattr(settings, "jackandjill_search_urls", []):
+        sources.append(
+            JackAndJillSource(
+                search_urls=settings.jackandjill_search_urls,
+                profile_dir=settings.jackandjill_profile_dir,
+                headless=getattr(settings, "jackandjill_headless", True),
+                max_results=getattr(settings, "jackandjill_max_results", 25),
+                page_timeout_seconds=getattr(settings, "jackandjill_page_timeout_seconds", 30),
+                browser_backend=getattr(settings, "browser_backend", "playwright"),
+            )
+        )
+
     if settings.use_usajobs:
         if settings.usajobs_user_agent and settings.usajobs_auth_key:
             sources.append(
@@ -489,6 +540,7 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
     for source in build_sources(settings, store=store):
         source_stats = outcome.source_stats.setdefault(source.name, SourceRunStats())
         pre_refreshed_dedupe_keys: set[str] = set()
+        persisted_external_ids: list[str] = []
         source_started = time.monotonic()
         LOG.info("source_fetch_started source=%s", source.name)
         try:
@@ -766,6 +818,8 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
                 continue
 
             persisted_dedupe_keys.append(dedupe_key)
+            if job.external_id:
+                persisted_external_ids.append(job.external_id)
             outcome.persisted_count += 1
             source_stats.persisted_count += 1
             if query_stats is not None:
@@ -783,6 +837,12 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
                     source_stats.notified_count += 1
                     if query_stats is not None:
                         query_stats.notified_count += 1
+
+        if persisted_external_ids and hasattr(source, "mark_jobs_tracked"):
+            try:
+                source.mark_jobs_tracked(persisted_external_ids)
+            except Exception:
+                LOG.warning("source_mark_jobs_tracked_failed source=%s", source.name, exc_info=True)
 
     run_log_id = store.log_run(outcome)
     if run_log_id and persisted_dedupe_keys:

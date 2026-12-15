@@ -32,6 +32,7 @@ LOG = logging.getLogger("rehydrate_linkedin")
 def rehydrate(
     max_jobs: int = 300,
     days: int = 2,
+    target_date: str | None = None,
 ) -> None:
     settings = load_settings(load_dotenv=True)
     store = JobStore(settings.db_path)
@@ -39,19 +40,36 @@ def rehydrate(
     semantic_scorer = _build_semantic_shadow_scorer()
 
     c = store._conn.cursor()
-    c.execute(
-        """
-        SELECT id, dedupe_key, url, title, company, location, posted_at, description,
-               source_detail, ingested_at
-        FROM jobs
-        WHERE source = 'linkedin'
-          AND length(description) < 300
-          AND ingested_at >= datetime('now', ?)
-        ORDER BY id DESC
-        LIMIT ?
-        """,
-        (f"-{days} days", max_jobs),
-    )
+    if target_date:
+        c.execute(
+            """
+            SELECT id, dedupe_key, url, title, company, location, posted_at, description,
+                   source_detail, ingested_at
+            FROM jobs
+            WHERE source = 'linkedin'
+              AND length(description) < 300
+              AND (policy_gate_status IS NULL OR policy_gate_status != 'reject')
+              AND (date(ingested_at) = ? OR ingested_at LIKE ?)
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (target_date, f"{target_date}%", max_jobs),
+        )
+    else:
+        c.execute(
+            """
+            SELECT id, dedupe_key, url, title, company, location, posted_at, description,
+                   source_detail, ingested_at
+            FROM jobs
+            WHERE source = 'linkedin'
+              AND length(description) < 300
+              AND (policy_gate_status IS NULL OR policy_gate_status != 'reject')
+              AND ingested_at >= datetime('now', ?)
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (f"-{days} days", max_jobs),
+        )
     rows = c.fetchall()
     total = len(rows)
     LOG.info("Found %d truncated LinkedIn jobs to re-hydrate", total)
@@ -231,5 +249,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Rehydrate truncated LinkedIn job records")
     parser.add_argument("--max-jobs", type=int, default=300)
     parser.add_argument("--days", type=int, default=2)
+    parser.add_argument("--date", type=str, default=None, help="Target ingestion date (YYYY-MM-DD)")
     args = parser.parse_args()
-    rehydrate(max_jobs=args.max_jobs, days=args.days)
+    rehydrate(max_jobs=args.max_jobs, days=args.days, target_date=args.date)

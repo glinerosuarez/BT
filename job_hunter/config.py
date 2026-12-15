@@ -118,8 +118,38 @@ DEFAULT_ASHBY_BOARDS = [
 ]
 DEFAULT_HANDSHAKE_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".handshake-profile")
 DEFAULT_LINKEDIN_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".linkedin-profile")
+DEFAULT_EIGHTFOLD_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".eightfold-profile")
 DEFAULT_INTERSTRIDE_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".interstride-profile")
 DEFAULT_INTERSTRIDE_SEARCH_URLS = ["https://student.interstride.com/jobs/search"]
+DEFAULT_WORKATASTARTUP_SEARCH_URLS = [
+    "https://www.workatastartup.com/jobs/l/software-engineer",
+    "https://www.workatastartup.com/jobs/l/science",
+]
+DEFAULT_VC_BOARD_URLS = [
+    "https://jobs.khoslaventures.com/jobs",
+    "https://jobs.accel.com/jobs",
+    "https://jobs.generalcatalyst.com/jobs",
+]
+DEFAULT_BUILTIN_SEARCH_URLS = [
+    "https://builtin.com/jobs/dev-engineering/software-engineer",
+    "https://builtin.com/jobs/dev-engineering/data-engineer",
+    "https://builtin.com/jobs/data-analytics/machine-learning",
+    "https://builtin.com/jobs/internships",
+]
+DEFAULT_WELLFOUND_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".wellfound-profile")
+DEFAULT_WELLFOUND_SEARCH_URLS = [
+    "https://wellfound.com/role/r/software-engineer",
+    "https://wellfound.com/role/r/data-engineer",
+    "https://wellfound.com/role/r/machine-learning-engineer",
+]
+DEFAULT_JACKANDJILL_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".jackandjill-profile")
+DEFAULT_JACKANDJILL_SEARCH_URLS = [
+    "https://app.jackandjill.ai/jack/dashboard/inbox",
+]
+DEFAULT_RIPPLEMATCH_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".ripplematch-profile")
+DEFAULT_RIPPLEMATCH_URLS = [
+    "https://app.ripplematch.com/v2/student/recommendations/role/43258c3e",
+]
 DEFAULT_APPLE_QUERIES = [
     "machine learning and artificial intelligence masters internships",
     "machine learning and artificial intelligence undergrad internships",
@@ -293,6 +323,7 @@ class Settings:
     apply_provider: str = "anthropic"
     apply_anthropic_model: str | None = None
     apply_browser_profile_dir: str = ".job-apply-profile"
+    eightfold_profile_dir: str = DEFAULT_EIGHTFOLD_PROFILE_DIR
     apply_headless: bool = True
     apply_page_timeout_seconds: int = 30
     apply_batch_default_limit: int = 5
@@ -305,6 +336,7 @@ class Settings:
     apply_gmail_poll_timeout_seconds: int = 120
     apply_gmail_poll_interval_seconds: int = 5
     apply_gmail_sender_filter: str = "greenhouse"
+    apply_default_account_password: str | None = None
     use_linkedin: bool = False
     linkedin_search_urls: list[str] = field(default_factory=list)
     linkedin_profile_dir: str = DEFAULT_LINKEDIN_PROFILE_DIR
@@ -319,6 +351,13 @@ class Settings:
     interstride_max_results: int = 25
     interstride_page_timeout_seconds: int = 30
     interstride_fetch_details: bool = True
+    use_ripplematch: bool = False
+    ripplematch_urls: list[str] = field(default_factory=lambda: list(DEFAULT_RIPPLEMATCH_URLS))
+    ripplematch_profile_dir: str = DEFAULT_RIPPLEMATCH_PROFILE_DIR
+    ripplematch_headless: bool = True
+    ripplematch_max_results: int = 25
+    ripplematch_page_timeout_seconds: int = 30
+    ripplematch_fetch_details: bool = True
     use_apple: bool = False
     apple_queries: list[str] = field(default_factory=lambda: list(DEFAULT_APPLE_QUERIES))
     apple_max_results: int = 25
@@ -343,6 +382,28 @@ class Settings:
     apple_full_time_queries: list[str] = field(default_factory=lambda: list(DEFAULT_APPLE_FULL_TIME_QUERIES))
     hiring_cafe_full_time_search_urls: list[str] = field(default_factory=lambda: list(DEFAULT_HIRING_CAFE_FULL_TIME_SEARCH_URLS))
     management_title_patterns: list[str] = field(default_factory=lambda: list(DEFAULT_MANAGEMENT_TITLE_PATTERNS))
+    use_workatastartup: bool = False
+    workatastartup_search_urls: list[str] = field(default_factory=lambda: list(DEFAULT_WORKATASTARTUP_SEARCH_URLS))
+    workatastartup_max_results: int = 50
+    workatastartup_fetch_details: bool = True
+    use_vc_boards: bool = False
+    vc_board_urls: list[str] = field(default_factory=lambda: list(DEFAULT_VC_BOARD_URLS))
+    vc_boards_max_results: int = 25
+    use_builtin: bool = False
+    builtin_search_urls: list[str] = field(default_factory=lambda: list(DEFAULT_BUILTIN_SEARCH_URLS))
+    builtin_max_results: int = 20
+    use_wellfound: bool = False
+    wellfound_search_urls: list[str] = field(default_factory=lambda: list(DEFAULT_WELLFOUND_SEARCH_URLS))
+    wellfound_profile_dir: str = DEFAULT_WELLFOUND_PROFILE_DIR
+    wellfound_headless: bool = True
+    wellfound_max_results: int = 25
+    wellfound_page_timeout_seconds: int = 30
+    use_jackandjill: bool = False
+    jackandjill_search_urls: list[str] = field(default_factory=lambda: list(DEFAULT_JACKANDJILL_SEARCH_URLS))
+    jackandjill_profile_dir: str = DEFAULT_JACKANDJILL_PROFILE_DIR
+    jackandjill_headless: bool = True
+    jackandjill_max_results: int = 150
+    jackandjill_page_timeout_seconds: int = 30
 
 
 DEFAULT_DB_PATH = "job_hunter.db"
@@ -379,6 +440,7 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
     rss_feed_file = os.getenv("JOB_HUNTER_RSS_FEED_FILE", DEFAULT_RSS_FEED_FILE)
     linkedin_search_urls = _env_csv("JOB_HUNTER_LINKEDIN_SEARCH_URLS", [])
     interstride_search_urls = _env_csv("JOB_HUNTER_INTERSTRIDE_SEARCH_URLS", DEFAULT_INTERSTRIDE_SEARCH_URLS)
+    ripplematch_urls = _env_csv("JOB_HUNTER_RIPPLEMATCH_URLS", DEFAULT_RIPPLEMATCH_URLS)
     apple_queries = _env_csv("JOB_HUNTER_APPLE_QUERIES", DEFAULT_APPLE_QUERIES)
     greenhouse_quarantine_file = os.getenv(
         "JOB_HUNTER_GREENHOUSE_QUARANTINE_FILE",
@@ -475,6 +537,7 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
         apply_provider=os.getenv("JOB_HUNTER_APPLY_PROVIDER", "anthropic"),
         apply_anthropic_model=os.getenv("JOB_HUNTER_APPLY_ANTHROPIC_MODEL"),
         apply_browser_profile_dir=os.getenv("JOB_HUNTER_APPLY_BROWSER_PROFILE_DIR", ".job-apply-profile"),
+        eightfold_profile_dir=os.getenv("JOB_HUNTER_EIGHTFOLD_PROFILE_DIR", DEFAULT_EIGHTFOLD_PROFILE_DIR),
         apply_headless=_env_bool("JOB_HUNTER_APPLY_HEADLESS", True),
         apply_page_timeout_seconds=_env_int("JOB_HUNTER_APPLY_PAGE_TIMEOUT_SECONDS", 30),
         apply_batch_default_limit=_env_int("JOB_HUNTER_APPLY_BATCH_DEFAULT_LIMIT", 5),
@@ -487,6 +550,7 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
         apply_gmail_poll_timeout_seconds=_env_int("JOB_HUNTER_APPLY_GMAIL_POLL_TIMEOUT_SECONDS", 120),
         apply_gmail_poll_interval_seconds=_env_int("JOB_HUNTER_APPLY_GMAIL_POLL_INTERVAL_SECONDS", 5),
         apply_gmail_sender_filter=os.getenv("JOB_HUNTER_APPLY_GMAIL_SENDER_FILTER", "greenhouse"),
+        apply_default_account_password=os.getenv("JOB_HUNTER_APPLY_DEFAULT_ACCOUNT_PASSWORD"),
         use_linkedin=_env_bool("JOB_HUNTER_SOURCE_LINKEDIN", False),
         linkedin_search_urls=linkedin_search_urls,
         linkedin_profile_dir=os.getenv("JOB_HUNTER_LINKEDIN_PROFILE_DIR", DEFAULT_LINKEDIN_PROFILE_DIR),
@@ -501,6 +565,13 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
         interstride_max_results=_env_int("JOB_HUNTER_INTERSTRIDE_MAX_RESULTS", 25),
         interstride_page_timeout_seconds=_env_int("JOB_HUNTER_INTERSTRIDE_PAGE_TIMEOUT_SECONDS", 30),
         interstride_fetch_details=_env_bool("JOB_HUNTER_INTERSTRIDE_FETCH_DETAILS", True),
+        use_ripplematch=_env_bool("JOB_HUNTER_SOURCE_RIPPLEMATCH", False),
+        ripplematch_urls=ripplematch_urls,
+        ripplematch_profile_dir=os.getenv("JOB_HUNTER_RIPPLEMATCH_PROFILE_DIR", DEFAULT_RIPPLEMATCH_PROFILE_DIR),
+        ripplematch_headless=_env_bool("JOB_HUNTER_RIPPLEMATCH_HEADLESS", True),
+        ripplematch_max_results=_env_int("JOB_HUNTER_RIPPLEMATCH_MAX_RESULTS", 25),
+        ripplematch_page_timeout_seconds=_env_int("JOB_HUNTER_RIPPLEMATCH_PAGE_TIMEOUT_SECONDS", 30),
+        ripplematch_fetch_details=_env_bool("JOB_HUNTER_RIPPLEMATCH_FETCH_DETAILS", True),
         use_apple=_env_bool("JOB_HUNTER_SOURCE_APPLE", False),
         apple_queries=apple_queries,
         apple_max_results=_env_int("JOB_HUNTER_APPLE_MAX_RESULTS", 25),
@@ -525,4 +596,26 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
         apple_full_time_queries=_env_csv("JOB_HUNTER_APPLE_FULL_TIME_QUERIES", DEFAULT_APPLE_FULL_TIME_QUERIES),
         hiring_cafe_full_time_search_urls=_env_csv("JOB_HUNTER_HIRING_CAFE_FULL_TIME_SEARCH_URLS", DEFAULT_HIRING_CAFE_FULL_TIME_SEARCH_URLS),
         management_title_patterns=_env_csv("JOB_HUNTER_MANAGEMENT_TITLE_PATTERNS", DEFAULT_MANAGEMENT_TITLE_PATTERNS),
+        use_workatastartup=_env_bool("JOB_HUNTER_SOURCE_WORKATASTARTUP", False),
+        workatastartup_search_urls=_env_csv("JOB_HUNTER_WORKATASTARTUP_SEARCH_URLS", DEFAULT_WORKATASTARTUP_SEARCH_URLS),
+        workatastartup_max_results=_env_int("JOB_HUNTER_WORKATASTARTUP_MAX_RESULTS", 50),
+        workatastartup_fetch_details=_env_bool("JOB_HUNTER_WORKATASTARTUP_FETCH_DETAILS", True),
+        use_vc_boards=_env_bool("JOB_HUNTER_SOURCE_VC_BOARDS", False),
+        vc_board_urls=_env_csv("JOB_HUNTER_VC_BOARD_URLS", DEFAULT_VC_BOARD_URLS),
+        vc_boards_max_results=_env_int("JOB_HUNTER_VC_BOARDS_MAX_RESULTS", 25),
+        use_builtin=_env_bool("JOB_HUNTER_SOURCE_BUILTIN", False),
+        builtin_search_urls=_env_csv("JOB_HUNTER_BUILTIN_SEARCH_URLS", DEFAULT_BUILTIN_SEARCH_URLS),
+        builtin_max_results=_env_int("JOB_HUNTER_BUILTIN_MAX_RESULTS", 20),
+        use_wellfound=_env_bool("JOB_HUNTER_SOURCE_WELLFOUND", False),
+        wellfound_search_urls=_env_csv("JOB_HUNTER_WELLFOUND_SEARCH_URLS", DEFAULT_WELLFOUND_SEARCH_URLS),
+        wellfound_profile_dir=os.getenv("JOB_HUNTER_WELLFOUND_PROFILE_DIR", DEFAULT_WELLFOUND_PROFILE_DIR),
+        wellfound_headless=_env_bool("JOB_HUNTER_WELLFOUND_HEADLESS", True),
+        wellfound_max_results=_env_int("JOB_HUNTER_WELLFOUND_MAX_RESULTS", 25),
+        wellfound_page_timeout_seconds=_env_int("JOB_HUNTER_WELLFOUND_PAGE_TIMEOUT_SECONDS", 30),
+        use_jackandjill=_env_bool("JOB_HUNTER_SOURCE_JACKANDJILL", False),
+        jackandjill_search_urls=_env_csv("JOB_HUNTER_JACKANDJILL_SEARCH_URLS", DEFAULT_JACKANDJILL_SEARCH_URLS),
+        jackandjill_profile_dir=os.getenv("JOB_HUNTER_JACKANDJILL_PROFILE_DIR", DEFAULT_JACKANDJILL_PROFILE_DIR),
+        jackandjill_headless=_env_bool("JOB_HUNTER_JACKANDJILL_HEADLESS", True),
+        jackandjill_max_results=_env_int("JOB_HUNTER_JACKANDJILL_MAX_RESULTS", 150),
+        jackandjill_page_timeout_seconds=_env_int("JOB_HUNTER_JACKANDJILL_PAGE_TIMEOUT_SECONDS", 30),
     )

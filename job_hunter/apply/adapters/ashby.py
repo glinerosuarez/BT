@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 import re
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 
 from job_hunter.apply.resolver import AnswerResolver, ResolutionError
@@ -11,10 +12,15 @@ from job_hunter.apply.types import AnswerResolution, Blocker, StepSnapshot, Subm
 
 _CONFIRMATION_MARKERS = (
     "application submitted",
+    "application success",
     "thank you for applying",
+    "thank you for your interest",
     "your application has been submitted",
     "we have received your application",
+    "we've received your application",
+    "we’ve received your application",
     "application received",
+    "thank you for submitting your application",
     "thank you for submitting",
     "your application was successfully submitted",
 )
@@ -56,22 +62,41 @@ class AshbyAdapter:
             pass
         try:
             current_url = getattr(page, "url", "") or ""
-            host = urlparse(current_url).netloc.lower()
-            if "ashbyhq.com" not in host:
-                match = re.search(r"ashby_jid=([a-f0-9-]+)", current_url, re.IGNORECASE)
-                if match:
-                    jid = match.group(1)
-                    anchor = page.locator(f"a[href*='{jid}']").first
-                    try:
-                        waiter = getattr(anchor, "wait_for", None)
-                        if callable(waiter):
-                            waiter(state="attached", timeout=4000)
-                    except Exception:
-                        pass
-                    if anchor.count() > 0:
-                        href = str(anchor.get_attribute("href") or "").strip()
-                        if href:
-                            return href
+            parsed = urlparse(current_url)
+            host = parsed.netloc.lower()
+            path_parts = [p for p in parsed.path.strip("/").split("/") if p]
+            if "ashbyhq.com" in host and len(path_parts) >= 2:
+                return ""
+            match = re.search(r"ashby_jid=([a-f0-9-]+)", current_url, re.IGNORECASE)
+            if match:
+                jid = match.group(1)
+                anchor = page.locator(f"a[href*='{jid}']").first
+                try:
+                    waiter = getattr(anchor, "wait_for", None)
+                    if callable(waiter):
+                        waiter(state="attached", timeout=4000)
+                except Exception:
+                    pass
+                if anchor.count() > 0:
+                    href = str(anchor.get_attribute("href") or "").strip()
+                    if href:
+                        return urljoin(current_url, href)
+
+                # If no anchor matches the specific jid, check for an ashbyhq.com link on the page
+                # e.g., https://jobs.ashbyhq.com/<org>
+                ashby_links = page.locator("a[href*='jobs.ashbyhq.com']").all() if hasattr(page, "locator") else []
+                for a in ashby_links:
+                    href = str(a.get_attribute("href") or "").strip()
+                    ashby_match = re.search(r"jobs\.ashbyhq\.com/([^/?#]+)", href, re.IGNORECASE)
+                    if ashby_match:
+                        org_slug = ashby_match.group(1)
+                        return f"https://jobs.ashbyhq.com/{org_slug}/{jid}"
+
+                # Fallback: if page domain looks like <company>.<tld>, try company name
+                domain_parts = host.split(".")
+                company_candidate = domain_parts[-2] if len(domain_parts) >= 2 and domain_parts[-2] not in ("com", "org", "net", "co", "io", "ai") else ""
+                if company_candidate:
+                    return f"https://jobs.ashbyhq.com/{company_candidate}/{jid}"
         except Exception:
             pass
         return ""
@@ -102,6 +127,12 @@ class AshbyAdapter:
             return self._blocked("login_wall", page, steps)
         if self._has_captcha_challenge(page):
             return self._blocked("captcha", page, steps)
+
+        if not callable(getattr(page, "extract_fields", None)):
+            for _ in range(12):
+                if page.locator("#_systemfield_resume, input[name='_systemfield_email'], form input").count() > 0:
+                    break
+                self._wait(page, 500)
 
         for _ in range(3):
             blocker, filled_count = self._fill_required_fields(
@@ -141,18 +172,45 @@ class AshbyAdapter:
         if callable(getattr(page, "extract_fields", None)):
             return
         try:
+            for _ in range(12):
+                if page.locator("#_systemfield_resume, input[name='_systemfield_email']").count() > 0:
+                    return
+                if page.locator("a[href*='/application']").count() > 0:
+                    break
+                if any(page.get_by_role("button", name=name, exact=False).count() > 0 for name in ("Apply for this Job", "Apply", "Apply Now")):
+                    break
+                self._wait(page, 500)
+
             if page.locator("#_systemfield_resume, input[name='_systemfield_email']").count() > 0:
                 return
-            apply_button = page.get_by_role("button", name="Apply for this Job", exact=True)
-            apply_button.wait_for(state="visible", timeout=5000)
-            apply_button.click()
-            self._wait(page, 750)
+            app_link = page.locator("a[href*='/application']").first
+            if app_link.count() > 0:
+                app_link.click()
+                self._wait(page, 1500)
+                return
+            for btn_name in ("Apply for this Job", "Apply", "Apply Now"):
+                btn = page.get_by_role("button", name=btn_name, exact=False).first
+                if btn.count() > 0:
+                    btn.click()
+                    self._wait(page, 1500)
+                    return
+            current_url = getattr(page, "url", "")
+            parsed = urlparse(current_url)
+            path = parsed.path.rstrip("/")
+            if path.count("/") == 2 and not path.endswith("/application"):
+                page.goto(urljoin(current_url, path + "/application"), wait_until="domcontentloaded")
+                self._wait(page, 1500)
         except Exception:
             return
 
     def _fill_required_fields(self, *, page, resolver: AnswerResolver, context, steps: list[StepSnapshot]) -> tuple[SubmitResult | None, int]:
         filled_count = 0
-        for field in self._extract_fields(page):
+        all_fields = self._extract_fields(page)
+        file_fields = [f for f in all_fields if str(f.get("field_type") or "") == "file"]
+        other_fields = [f for f in all_fields if str(f.get("field_type") or "") != "file"]
+        ordered_fields = file_fields + other_fields
+
+        for field in ordered_fields:
             field_name = str(field.get("field_name") or "")
             question_text = str(field.get("question_text") or field.get("label") or field_name).strip()
             field_type = str(field.get("field_type") or "text")
@@ -218,12 +276,21 @@ class AshbyAdapter:
                 continue
 
 
+            options = None
+            if isinstance(field.get("options"), list):
+                options = [
+                    str(opt.get("label") or "").strip()
+                    for opt in field["options"]
+                    if isinstance(opt, dict) and str(opt.get("label") or "").strip()
+                ]
+
             try:
                 resolution = self._resolve_field_value(
                     resolver=resolver,
                     question_text=question_text,
                     field_name=field_name,
                     field_type=field_type,
+                    options=options,
                 )
             except ResolutionError as exc:
                 return (
@@ -452,11 +519,19 @@ class AshbyAdapter:
             normalized = value.strip().lower()
             if normalized not in {"yes", "no"}:
                 raise RuntimeError(f"Ashby yes/no field requires Yes or No, got {value!r}")
-            button = page.locator(selector).get_by_role("button", name=normalized.capitalize(), exact=True)
+            group = page.locator(selector)
+            button = group.locator(f'button[data-option="{normalized}"]').first
             if button.count() == 0:
-                raise RuntimeError("Could not locate Ashby yes/no option")
-            button.click()
-            self._wait(page, 250)
+                button = group.get_by_role("button", name=normalized.capitalize(), exact=True)
+            if button.count() == 0:
+                raise RuntimeError(f"Could not locate Ashby yes/no option {value!r}")
+            is_active = (
+                button.get_attribute("aria-pressed") == "true"
+                or "active" in (button.get_attribute("class") or "").lower()
+            )
+            if not is_active:
+                button.click()
+                self._wait(page, 500)
             return
         if field_type == "select-one":
             sel = page.locator(selector)
@@ -484,15 +559,49 @@ class AshbyAdapter:
             self._set_combobox_field(page, selector, value)
             return
         if field_type == "checkbox":
-            if field.get("options"):
+            normalized_val = value.strip().lower()
+            desired = normalized_val in {"1", "true", "yes", "on", "i agree", "i acknowledge", "acknowledge", "agree"}
+            options = field.get("options")
+            if isinstance(options, list) and len(options) == 1:
+                option_label = str(options[0].get("label") or "").strip().lower()
+                if option_label and normalized_val == option_label:
+                    desired = True
+                current = bool(options[0].get("checked"))
+                if desired != current:
+                    group = page.locator(selector)
+                    cb = group.locator('input[type="checkbox"]').first
+                    if cb.count() > 0:
+                        try:
+                            cb.set_checked(desired, force=True)
+                        except Exception:
+                            cb.click(force=True)
+                    else:
+                        lbl = str(options[0].get("label") or "").strip()
+                        if lbl:
+                            group.get_by_text(lbl, exact=False).first.click()
+                return
+            elif options:
                 self._set_option_group(page, selector, field, value, multiple=False)
             else:
-                desired = value.strip().lower() in {"1", "true", "yes", "on"}
                 page.locator(selector).set_checked(desired)
             return
         if field_type in {"radio-group", "checkbox-group"}:
             self._set_option_group(page, selector, field, value, multiple=field_type == "checkbox-group")
             return
+        loc = page.locator(selector)
+        press_seq = getattr(loc, "press_sequentially", None)
+        if callable(press_seq):
+            try:
+                click_fn = getattr(loc, "click", None)
+                if callable(click_fn):
+                    click_fn()
+                fill_fn = getattr(loc, "fill", None)
+                if callable(fill_fn):
+                    fill_fn("")
+                press_seq(value, delay=15)
+                return
+            except Exception:
+                pass
         page.locator(selector).fill(value)
 
 
@@ -545,24 +654,95 @@ class AshbyAdapter:
         matches: list[str] = []
         for item in requested:
             normalized_item = _normalize_option(item)
+            if normalized_item in {"yes", "true", "1", "on"} and len(labels) == 1:
+                matches.append(labels[0])
+                continue
             exact = next((label for label in labels if _normalize_option(label) == normalized_item), None)
             if exact is not None:
                 matches.append(exact)
                 continue
-            # Sponsorship questions sometimes express a negative response as
-            # a specific immigration status or a plain "None" option.
-            if normalized_item in {"no", "false"}:
+            demo_match = _match_demographic_skip(labels, item)
+            if demo_match is not None:
+                matches.append(demo_match)
+                continue
+            date_match = _match_date_option(labels, item)
+            if date_match is not None:
+                matches.append(date_match)
+                continue
+            bracket_match = _match_experience_bracket(labels, item)
+            if bracket_match is not None:
+                matches.append(bracket_match)
+                continue
+            if normalized_item in {"no", "false", "0"}:
                 negative = next(
                     (
                         label
                         for label in labels
-                        if _normalize_option(label) in {"none", "not applicable", "n a"}
+                        if _normalize_option(label) in {"none", "notapplicable", "na", "neither"}
+                        or _normalize_option(label).startswith("no")
+                        or "donotrequire" in _normalize_option(label)
+                        or "willnotrequire" in _normalize_option(label)
                     ),
                     None,
                 )
                 if negative is not None:
                     matches.append(negative)
                     continue
+            if normalized_item in {"yes", "true", "1"}:
+                work_auth_any = next(
+                    (
+                        label
+                        for label in labels
+                        if "anyemployer" in _normalize_option(label)
+                        and "require" not in _normalize_option(label)
+                    ),
+                    None,
+                )
+                if work_auth_any is not None:
+                    matches.append(work_auth_any)
+                    continue
+
+                nationality_auth = next(
+                    (
+                        label
+                        for label in labels
+                        if "duetomynationality" in _normalize_option(label)
+                        or "citizen" in _normalize_option(label)
+                    ),
+                    None,
+                )
+                if nationality_auth is not None:
+                    matches.append(nationality_auth)
+                    continue
+
+                affirmative = next(
+                    (
+                        label
+                        for label in labels
+                        if _normalize_option(label) in {
+                            "yes",
+                            "true",
+                            "iagree",
+                            "agree",
+                            "confirm",
+                            "iconfirm",
+                            "iacknowledge",
+                            "acknowledge",
+                            "optin",
+                        }
+                        or _normalize_option(label).startswith("yes")
+                        or "authorizedtowork" in _normalize_option(label)
+                        or "legallyauthorized" in _normalize_option(label)
+                    ),
+                    None,
+                )
+                if affirmative is not None:
+                    matches.append(affirmative)
+                    continue
+            loc_match = _match_location_option(labels, item)
+            if loc_match is not None:
+                matches.append(loc_match)
+                continue
             item_tokens = set(_option_tokens(item))
             token_match = next(
                 (
@@ -573,12 +753,21 @@ class AshbyAdapter:
                 ),
                 None,
             )
-            if token_match is None:
-                return []
-            matches.append(token_match)
+            if token_match is not None:
+                matches.append(token_match)
+                continue
+            return []
         return matches
 
-    def _resolve_field_value(self, *, resolver: AnswerResolver, question_text: str, field_name: str, field_type: str) -> AnswerResolution:
+    def _resolve_field_value(
+        self,
+        *,
+        resolver: AnswerResolver,
+        question_text: str,
+        field_name: str,
+        field_type: str,
+        options: list[str] | None = None,
+    ) -> AnswerResolution:
         lowered_name = field_name.lower()
         if lowered_name == "_systemfield_name":
             return AnswerResolution(answer=resolver.profile.identity.full_name, source="structured:identity.full_name")
@@ -591,6 +780,7 @@ class AshbyAdapter:
             question_text=question_text,
             field_name=field_name,
             field_type=field_type,
+            options=options,
         )
 
     def _submit(self, page) -> bool:
@@ -602,6 +792,35 @@ class AshbyAdapter:
             button = page.get_by_role("button", name="Submit Application", exact=True)
             if button.count() == 0:
                 return False
+
+            try:
+                page.wait_for_load_state("networkidle", timeout=3000)
+            except Exception:
+                pass
+
+            mouse = getattr(page, "mouse", None)
+            if mouse is not None:
+                try:
+                    # Emulate human scrolling and mouse trajectory for reCAPTCHA v3 scoring
+                    page.evaluate("window.scrollBy({ top: 300, behavior: 'smooth' });")
+                    self._wait(page, 500)
+                    page.evaluate("window.scrollBy({ top: 400, behavior: 'smooth' });")
+                    self._wait(page, 600)
+                    button.scroll_into_view_if_needed()
+                    self._wait(page, 600)
+                    box = button.bounding_box()
+                    if box:
+                        target_x = box["x"] + box["width"] / 2
+                        target_y = box["y"] + box["height"] / 2
+                        mouse.move(max(0, target_x - 120), max(0, target_y - 100))
+                        self._wait(page, 200)
+                        mouse.move(max(0, target_x - 40), max(0, target_y - 30))
+                        self._wait(page, 200)
+                        mouse.move(target_x, target_y)
+                        self._wait(page, 1000)
+                except Exception:
+                    pass
+
             button.click()
             return True
         except Exception:
@@ -617,11 +836,24 @@ class AshbyAdapter:
 
     def _extract_rendered_confirmation(self, page) -> dict[str, object]:
         try:
-            content = page.content().lower()
+            if hasattr(page, "locator"):
+                # If form or interactive inputs are still present and visible, we are NOT confirmed
+                active_inputs = page.locator("input[name*='_systemfield']:visible, [data-testid='application-form']:visible, form:visible button[type='submit']:visible")
+                if active_inputs.count() > 0:
+                    return {}
+                try:
+                    body_text = page.locator("body").inner_text().lower()
+                    if any(marker in body_text for marker in _CONFIRMATION_MARKERS):
+                        return {"message": "Application submitted", "url": getattr(page, "url", "")}
+                except Exception:
+                    pass
+            content = getattr(page, "_content", "")
+            if not content and hasattr(page, "content"):
+                content = page.content().lower()
+            if any(marker in content for marker in _CONFIRMATION_MARKERS):
+                return {"message": "Application submitted", "url": getattr(page, "url", "")}
         except Exception:
             return {}
-        if any(marker in content for marker in _CONFIRMATION_MARKERS):
-            return {"message": "Application submitted", "url": getattr(page, "url", "")}
         return {}
 
     def _submission_failure(self, page) -> str | None:
@@ -631,6 +863,8 @@ class AshbyAdapter:
             return None
         if "flagged as possible spam" in content or "couldn't submit your application" in content:
             return "submission_flagged"
+        if "form needs corrections" in content or "missing entry for required field" in content:
+            return "form_validation_failed"
         return None
 
     def _has_login_wall(self, page) -> bool:
@@ -647,7 +881,7 @@ class AshbyAdapter:
         try:
             return bool(
                 page.locator(
-                    "iframe[title*='recaptcha challenge' i], iframe[title*='hcaptcha challenge' i], [data-hcaptcha-response]:not([style*='display: none'])"
+                    "iframe[title*='recaptcha challenge' i]:visible, iframe[title*='hcaptcha challenge' i]:visible, [data-hcaptcha-response]:not([style*='display: none'])"
                 ).count()
             )
         except Exception:
@@ -745,3 +979,231 @@ def _option_tokens(value: str) -> list[str]:
     for token in tokens:
         expanded.extend(state_aliases.get(token, token).split())
     return expanded
+
+
+def _parse_candidate_date(value: str) -> datetime | None:
+    val = value.strip()
+    date_formats = (
+        "%m/%d/%Y",
+        "%Y-%m-%d",
+        "%m/%d/%y",
+        "%d/%m/%Y",
+        "%B %Y",
+        "%b %Y",
+        "%m-%d-%Y",
+        "%Y/%m/%d",
+    )
+    for fmt in date_formats:
+        try:
+            return datetime.strptime(val, fmt)
+        except ValueError:
+            pass
+    m = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b", val)
+    if m:
+        month, day, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if year < 100:
+            year += 2000
+        try:
+            return datetime(year, month, day)
+        except ValueError:
+            pass
+    return None
+
+
+def _match_date_option(labels: list[str], value: str) -> str | None:
+    parsed = _parse_candidate_date(value)
+    if parsed is not None:
+        month_name = parsed.strftime("%B").lower()
+        short_month = parsed.strftime("%b").lower()
+        for label in labels:
+            norm = label.lower().strip()
+            if month_name in norm or short_month in norm:
+                return label
+
+        today = datetime.now()
+        diff_days = (parsed.date() - today.date()).days
+        # Far future / more than 1 month (> 28 days)
+        if diff_days > 28:
+            for label in labels:
+                norm = label.lower().strip()
+                if any(
+                    phrase in norm
+                    for phrase in (
+                        "one month +",
+                        "one month+",
+                        "1 month +",
+                        "1 month+",
+                        "> 1 month",
+                        ">1 month",
+                        "1+ month",
+                        "1+ months",
+                        "more than a month",
+                        "more than 1 month",
+                        "more than one month",
+                        "4+ weeks",
+                        "> 4 weeks",
+                        "more than 4 weeks",
+                        "2+ months",
+                        "> 2 months",
+                        "2 months +",
+                        "more than 2 months",
+                        "3+ months",
+                        "in the future",
+                        "next year",
+                    )
+                ):
+                    return label
+            for label in labels:
+                norm = label.lower().strip()
+                if any(phrase in norm for phrase in ("flexible", "open", "negotiable", "other")):
+                    return label
+            for label in labels:
+                norm = label.lower().strip()
+                if any(phrase in norm for phrase in ("one month", "1 month", "4 weeks", "within a month")):
+                    return label
+        elif 14 < diff_days <= 28:
+            for label in labels:
+                norm = label.lower().strip()
+                if any(phrase in norm for phrase in ("one month", "1 month", "3-4 weeks", "3 weeks", "2-4 weeks", "within a month")):
+                    return label
+            for label in labels:
+                norm = label.lower().strip()
+                if "flexible" in norm:
+                    return label
+        elif 0 < diff_days <= 14:
+            for label in labels:
+                norm = label.lower().strip()
+                if any(phrase in norm for phrase in ("two weeks", "2 weeks", "1-2 weeks", "one week", "1 week", "within 2 weeks")):
+                    return label
+            for label in labels:
+                norm = label.lower().strip()
+                if "immediately" in norm or "immediate" in norm:
+                    return label
+        else:
+            for label in labels:
+                norm = label.lower().strip()
+                if any(phrase in norm for phrase in ("immediately", "immediate", "right away", "asap", "now", "ready to start")):
+                    return label
+
+    lowered_val = value.strip().lower()
+    if lowered_val in {"immediately", "immediate", "right away", "asap"}:
+        for label in labels:
+            norm = label.lower().strip()
+            if any(phrase in norm for phrase in ("immediately", "immediate", "right away", "asap", "now")):
+                return label
+    if lowered_val in {"flexible", "open", "negotiable"}:
+        for label in labels:
+            norm = label.lower().strip()
+            if any(phrase in norm for phrase in ("flexible", "open", "negotiable")):
+                return label
+    return None
+
+
+def _match_experience_bracket(labels: list[str], value: str) -> str | None:
+    match = re.match(r"^\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)?\s*$", value, re.IGNORECASE)
+    if not match:
+        return None
+    years = float(match.group(1))
+
+    for label in labels:
+        norm = label.lower().strip()
+        range_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)?", norm)
+        if range_match:
+            low = float(range_match.group(1))
+            high = float(range_match.group(2))
+            if low <= years <= high:
+                return label
+        plus_match = re.search(r"(?:(?:more than|>|over|at least)\s*)?(\d+(?:\.\d+)?)\s*(?:\+|or more)\s*(?:years?|yrs?)?", norm)
+        if plus_match:
+            low = float(plus_match.group(1))
+            if years >= low:
+                return label
+        gt_match = re.search(r"(?:more than|>|over|at least)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)?", norm)
+        if gt_match:
+            low = float(gt_match.group(1))
+            if years >= low:
+                return label
+        lt_match = re.search(r"(?:less than|<|under)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)?", norm)
+        if lt_match:
+            high = float(lt_match.group(1))
+            if years < high:
+                return label
+    return None
+
+
+def _match_demographic_skip(labels: list[str], value: str) -> str | None:
+    norm_val = _normalize_option(value)
+    skip_values = {
+        "declinetostate",
+        "declinetoanswer",
+        "ideclinetostate",
+        "prefernottoanswer",
+        "prefernottosay",
+        "donotwishtoanswer",
+        "choosenottodisclose",
+        "ichoosenottoidentify",
+        "skip",
+        "skipnoanswer",
+        "declinetoselfidentify",
+        "prefernottorespond",
+        "donotwishtodisclose",
+        "idonotwishtoanswer",
+    }
+    if norm_val in skip_values:
+        for label in labels:
+            norm_label = label.lower().strip()
+            if any(
+                term in norm_label
+                for term in (
+                    "decline",
+                    "prefer not",
+                    "do not wish",
+                    "choose not",
+                    "opt out",
+                    "skip",
+                    "no answer",
+                    "not disclose",
+                    "choose to not",
+                )
+            ):
+                return label
+    return None
+
+
+def _match_location_option(labels: list[str], value: str) -> str | None:
+    val_tokens = _option_tokens(value)
+    if not val_tokens:
+        return None
+    val_token_set = set(val_tokens)
+
+    city_tokens = val_tokens[:2] if len(val_tokens) >= 2 else val_tokens[:1]
+    best_match = None
+    best_overlap = 0
+    for label in labels:
+        label_tokens = set(_option_tokens(label))
+        if not label_tokens:
+            continue
+        overlap = len(val_token_set & label_tokens)
+        if all(ct in label_tokens for ct in city_tokens):
+            if overlap > best_overlap:
+                best_overlap = overlap
+                best_match = label
+    if best_match is not None:
+        return best_match
+
+    us_indicators = {
+        "us", "usa", "united states", "california", "ca", "los angeles", "new york", "texas",
+        "remote", "washington", "massachusetts", "illinois", "florida", "colorado", "georgia",
+    }
+    if any(term in val_token_set for term in us_indicators):
+        for label in labels:
+            label_lower = label.lower()
+            if "other us" in label_lower or ("other" in label_lower and "us" in label_lower and "outside" not in label_lower):
+                return label
+
+    if any(us_term in val_token_set for us_term in ("united states", "us", "usa", "remote")):
+        for label in labels:
+            label_tokens = set(_option_tokens(label))
+            if any(us_term in label_tokens for us_term in ("us", "united states", "usa", "remote")):
+                return label
+    return None

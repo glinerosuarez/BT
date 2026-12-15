@@ -78,6 +78,9 @@ class ApplicationProfile:
         for credential in self.workday_credentials:
             if credential.host.strip().lower() == normalized:
                 return credential
+        for credential in self.workday_credentials:
+            if credential.host.strip().lower() in ("*", "default"):
+                return WorkdayCredential(host=normalized, email=credential.email, password=credential.password)
         return None
 
 

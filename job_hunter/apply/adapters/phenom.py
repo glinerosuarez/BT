@@ -21,6 +21,13 @@ class PhenomAdapter(GreenhouseAdapter):
 
     def is_phenom_target(self, url: str, page=None) -> bool:
         parsed = urlparse(url)
+        host = parsed.netloc.lower()
+        if any(excluded in host for excluded in ("myworkdayjobs.com", "myworkdaysite.com", "oraclecloud.com")):
+            return False
+        if page is not None:
+            page_host = urlparse(str(getattr(page, "url", "") or "")).netloc.lower()
+            if any(excluded in page_host for excluded in ("myworkdayjobs.com", "myworkdaysite.com", "oraclecloud.com")):
+                return False
         query = parse_qs(parsed.query)
         path = parsed.path.lower()
         if "/apply" in path and "jobSeqNo" in query and "stepname" in query:

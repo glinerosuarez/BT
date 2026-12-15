@@ -1,450 +1,755 @@
 {
-    "question_overrides": [
-        {
-            "match_type": "exact",
-            "pattern": "Have you ever worked for Robinhood as an employee, intern or contractor? Note that providing false or misleading information may result in disqualification from the hiring process. (required)",
-            "answer": "I have never worked at Robinhood"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Are you legally work authorized to work in the US? (required)",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Will you now (or in the future) require visa sponsorship in order to work in the US? (required)",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you have: a) any Personal/Familial Relationships (current Robinhood employees or employees of Robinhood’s vendors); b) any Outside Business Activities that you wish to continue; c) any investment that is greater than 5% of the outstanding shares of a publicly-traded company; d) any investment in a private company that has a business relationship or that is a current competitor of Robinhood; or e) any Intellectual Property Ownership (patents, trademarks, copyrights) that you wish to retain and/or create/develop while at Robinhood? (required)",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Robinhood adheres to applicable laws and regulations in relation to government officials given inherent bribery and/or corruption risk. A government official is any person that performs a public function on any level or acts in any official capacity on behalf of a government or government owned entity. a) Do you currently hold or have you held, within the last 5 years, a position as a government official? b) Have you been referred or recommended for this position by a government official? c) Are you related to or have a close personal relationship with a government official? (required)",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What is your gender identity? (required)",
-            "answer": "Cisgender man"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What is your race or ethnicity? (required)",
-            "answer": "Hispanic or Latino"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What is your military status? (required)",
-            "answer": "I have never served in the military"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What is your disability status? (required)",
-            "answer": "No, I don't have a disability"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you identify as part of the LGBTQ+ community?",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you have or are you pursuing a degree in Computer Science?",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you have or are you pursuing a degree in Data Science, Statistics, Computer Science, Economics, or a related quantitative field?",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "are you willing to complete a background check?",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "why are you looking for new opportunities",
-            "answer": "As a Master’s student in Computer Science at USC graduating in December 2027, I am seeking a Summer 2027 internship where I can apply predictive machine learning and distributed data systems to mission-critical supply chain challenges. My background building real-time anomaly detection pipelines (95% catch rate at EPAM) and predictive analytics frameworks aligns directly with Motorola Solutions’ focus on supply resilience."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "best way to contact you",
-            "answer": "Email: linero@usc.edu / Phone: 213-774-1818"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What is your base salary range expectations?*",
-            "answer": "$25 - $30 / hour"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Are you open to relocation? If so, please list your geographical areas/cities of choice.*",
-            "answer": "Yes, open to relocation. Preferred locations include Chicago, IL, Elgin, IL, or hybrid/remote arrangements."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "unrestricted employment authorization",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "non-compete agreement that might effect your ability to accept employment",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "excluded from federal procurement",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "currently working for a government entity",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "currently a student and will be returning to school",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "current g.p.a",
-            "answer": "3.67"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "require housing if hired",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "internship program begins monday, may 24, 2027",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "how did you hear about this program",
-            "answer": "Handshake"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "please check one of the boxes below",
-            "answer": "No, I do not have a disability and have not had one in the past"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "hear about us",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "how did you hear about",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "how did you hear about us?*",
-            "answer": "Handshake"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "country phone code*",
-            "answer": "United States of America (+1)"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "currently an employee of activision blizzard",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "worked for activision blizzard",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "served in the military",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "worked for microsoft corporation",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "relative or person with whom you have a close personal relationship",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "degree or certification you most recently received",
-            "answer": "Masters"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "graduation year*",
-            "answer": "2027 Fall"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "returning to school after this program",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "are you currently living in the country of this program or open to relocating yourself to the country of this program?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "open to conducting your program in-person",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "what is the link to your portfolio/reel/code samples/website? if you do not have a portfolio/reel/code samples/website to share, please input 'na'*",
-            "answer": "https://github.com/glinerosuarez"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "applicant consent and privacy policy",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "phone device type*",
-            "answer": "Home Mobile"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "degree or certification*",
-            "answer": "Master’s or Post Graduate Degree – Incomplete"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "degree*",
-            "answer": "Master’s or Post Graduate Degree – Incomplete"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "gpa",
-            "answer": "3.67"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "start date*",
-            "answer": "08/2024"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "end date*",
-            "answer": "12/2027"
-        },
-        {
-            "match_type": "regex",
-            "pattern": "pronouns?",
-            "answer": "He, him, his"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "bound by any agreements with a current or former employer",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "start date month*",
-            "answer": "August"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "start date year*",
-            "answer": "2025"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "end date month*",
-            "answer": "December"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "end date year*",
-            "answer": "2027"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What motivates you to pursue an opportunity with Walleye Capital?*",
-            "answer": "I am interested in Walleye Capital because the role combines alternative data work, analytical rigor, and production workflows that directly support investment decisions. My background includes building high-volume data pipelines, improving data quality, and running quantitative analysis in production environments, and I am interested in applying that foundation in a setting where research, engineering, and real-world impact are tightly connected. I am also drawn to the chance to work closely with experienced data scientists and investors while contributing to systems and analyses that support real portfolio decisions."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "this is your moment to wow us! note: answering this question fully is the most important part of our interview process. first example",
-            "answer": "Built an agentic document extraction pipeline that ingests ESG data from more than 1,000 company reports using a LangChain orchestrator, fine-tuned vision-language models, OCR models, and PyTorch workflows. Designed the evaluation approach with custom datasets, Phoenix instrumentation, and OpenTelemetry traces to compare system versions rigorously. Improved extraction precision from 50% in the initial zero-shot system to 80% in the production RAG-based pipeline."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "this is your moment to wow us! note: answering this question fully is the most important part of our interview process. second example",
-            "answer": "Reduced average pipeline runtime by 50% while supporting Baker Hughes by optimizing Spark workloads, removing bottlenecks, and streamlining configuration across production data pipelines. The improvement materially increased system reliability and cut SLA breaches by 75%. This work required analyzing failure patterns in complex distributed jobs and turning that analysis into measurable production improvements."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "second example:",
-            "answer": "Reduced average pipeline runtime by 50% while supporting Baker Hughes by optimizing Spark workloads, removing bottlenecks, and streamlining configuration across production data pipelines. The improvement materially increased system reliability and cut SLA breaches by 75%. This work required analyzing failure patterns in complex distributed jobs and turning that analysis into measurable production improvements."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "this is your moment to wow us! note: answering this question fully is the most important part of our interview process. third example",
-            "answer": "Led the migration of high-volume data pipelines from AWS Athena to Delta Lake on Apache Spark and Databricks for Uptake, delivering a 10x reduction in query latency and about $100,000 in annualized savings. In the same environment, I built and maintained ETL pipelines processing more than 10 GB of IoT telemetry daily from over 20,000 vehicles. I also implemented data quality controls to prevent erroneous records from reaching production ML and analytics workloads."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "third example:",
-            "answer": "Led the migration of high-volume data pipelines from AWS Athena to Delta Lake on Apache Spark and Databricks for Uptake, delivering a 10x reduction in query latency and about $100,000 in annualized savings. In the same environment, I built and maintained ETL pipelines processing more than 10 GB of IoT telemetry daily from over 20,000 vehicles. I also implemented data quality controls to prevent erroneous records from reaching production ML and analytics workloads."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "do you have prior internship or co-op experience",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "what year will you graduate",
-            "answer": "2027"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "are you currently authorized to work in the united states",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "will you, at any point, require employer sponsorship to work in the united states",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "i understand that this position requires me to work on-site",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "at this time we do not offer relocation assistance to interns",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "what intern season are you interested in",
-            "answer": "Fall 2026"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "ideal start date in office",
-            "answer": "2026-09-01"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "what is your desired start date",
-            "answer": "06/01/2027"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "have you ever worked for copart",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "are you related to or know anyone that works or has worked at copart",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "please select the ethnicity which most accurately describes how you identify yourself",
-            "answer": "Hispanic or Latino"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "how did you hear about us",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "address line 1",
-            "answer": "3030 Shrine Pl"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "postal code",
-            "answer": "90007"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "county*",
-            "answer": "Los Angeles"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "location*",
-            "answer": "Los Angeles, CA"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "role description*",
-            "answer": "Built an agentic document-extraction pipeline for ESG data from more than 1,000 company reports using a LangChain LLM orchestrator, fine-tuned vision-language models, OCR, and PyTorch workflows. Designed evaluation datasets and instrumented agent calls with Phoenix and OpenTelemetry, improving extraction precision from 50% in a zero-shot approach to 80% with RAG."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "zip code",
-            "answer": "90007"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "please specify",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "are you seeking course credit for this internship",
-            "answer": "No, I am not seeking course credit for this internship."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "background check",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "comfortable working in a remote setting",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "what is a piece of software or tech gadget you couldn't live without",
-            "answer": "pdb. I really appreciate how easy it makes debugging software compared with many other languages and ecosystems, where inspecting state and stepping through execution is often more cumbersome."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "will you require visa sponsorship",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "are you proficient in sql",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "are you proficient in python",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "are you proficient in pyspark",
-            "answer": "Yes"
-        },
+  "question_overrides": [
+    {
+      "match_type": "contains",
+      "pattern": "Greater Boston area for the full duration of the program",
+      "answer": "I confirm and acknowledge"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "obtain your bachelors degree",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Will you obtain your bachelors degree",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "cumulative GPA of 3.0 or above",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "GPA of 3.0 or above",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "experience using SQL and Python to work with data",
+      "answer": "I have extensive experience pairing Python and SQL to build production data pipelines, extract analytical insights, and enforce data integrity. At Perficient (supporting the American Chemical Society), I investigated severe performance degradation across publication citation and access datasets. I wrote complex analytical SQL queries in PostgreSQL and Athena to profile table partition scans, join bottlenecks, and memory skew, and used Python with PySpark and Pandas to isolate redundant data transformations. By restructuring the pipeline and replacing unindexed full scans with targeted partition pruning and caching, I uncovered that over 60% of runtime was consumed by repetitive scans across historical partitions. Resolving this reduced pipeline processing time from 24 hours to under 1 hour, cutting cloud infrastructure costs on AWS EMR by $10,000 monthly while guaranteeing exact record reconciliation across millions of documents."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "time a result looked convincing at first but turned out to be misleading",
+      "answer": "At EPAM / Baker Hughes, our automated anomaly detection system for industrial IoT sensor telemetry initially reported an impressive 99% data health rate across newly onboarded field wells. However, when examining downstream operational dashboards, field engineers still reported missing sensor spikes during pressure surges. Digging into the pipeline, I noticed that the sensor health metric was misleading because null readings caused by upstream sensor dropouts were silently cast to zeroes during JSON ingestion, artificially satisfying the non-null boundary validation check. To resolve this, I re-engineered the Python ingestion service to differentiate between explicit zero values and missing telemetry heartbeats, implementing strict schema validation on Kafka topics. This corrected the telemetry health score to reflect true sensor availability, preventing corrupted operational dashboards and catching 95% of malformed telemetry before downstream analytics."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "This role is based in our San Diego office",
+      "answer": "I currently live outside the San Diego area and am willing to relocate"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "When would you be available to start? Your answer doesn't need to be an exact date",
+      "answer": "May 2027 (available for Summer 2027 internship)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "worked for Art of Problem Solving",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Do you currently reside in the US?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "support or sponsorship from Art of Problem Solving",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Include your visa type and timeline (month and year of expiration)",
+      "answer": "F-1 student visa; eligible for CPT / OPT and STEM OPT extension through July 2029."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Which of our office locations are you currently within a commutable distance to",
+      "answer": "Fairfield, CA"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What is your current grade level?",
+      "answer": "I am a Graduate student."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "When is your anticipated graduation date?",
+      "answer": "Fall 2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Are you currently pursuing a Bachelor’s degree in Data Analytics",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "practical experience writing and executing code in Python, R, or SQL",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "best describes the current or most recent industry in which you work",
+      "answer": "Technology"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "certify that all information provided in this application is true",
+      "answer": "I agree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "ASM may work with technologies subject to U.S. export control regulations. The following questions are being asked to comply with the regulation. This is required for all ASM positions, regardless of work location. This information will not be used for any other purpose than export controls. You may read more about this here: U.S. Export Administration Regulation (EAR) 15 C.F.R. § 730 -774. Please, select which option applies to you.*",
+      "answer": "U.S. Lawful Permanent Resident (Greencard holder)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "select the country where you hold citizenship",
+      "answer": "United States"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever relinquished, abandoned, or lost citizenship, nationality or permanent residence in the country identified in the previous question?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been employed with ASM before?*",
+      "answer": "I have NEVER been employed by ASM"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you been convicted of a misdemeanor or a felony in the past 7 years?*",
+      "answer": "No, I have not been convicted of a misdemeanor or felony"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I opt-in to receive occasional messages and/or emails from ASM with relevant career opportunities and other news.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I hereby authorize ASM to contact, obtain and verify the accuracy of information contained in this application from all previous employers, educational institutions and other sources.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I have read and agree to the Privacy notice and Terms of use.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you legally authorized to work in this country?*",
+      "answer": "I am authorized to work in this country for any employer"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How would you describe your gender?",
+      "answer": "Man"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How would you describe your racial/ethnic background? (mark all that apply)",
+      "answer": "Hispanic or Latino"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a veteran or active member of the United States Armed Forces?",
+      "answer": "Non-Veteran"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "By checking this box, I consent to ASM collecting, storing, and processing my responses to the demographic data surveys above.",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "receive mobile text message updates from Walmart",
+      "answer": "Opt-In to receive text messages from Walmart"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select the veteran status which most accurately describes your status.*",
+      "answer": "I AM NOT A VETERAN"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select the ethnicity which most accurately describes how you identify yourself*",
+      "answer": "Hispanic or Latino (United States of America)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "From Month",
+      "answer": "August"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "From Year",
+      "answer": "2020"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "To Month",
+      "answer": "May"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "To Year",
+      "answer": "2024"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Education Degree*",
+      "answer": "BS"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Education Field of Study*",
+      "answer": "Computer and Information Science"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What country do you currently reside in?*",
+      "answer": "United States of America"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever worked for Robinhood as an employee, intern or contractor? Note that providing false or misleading information may result in disqualification from the hiring process. (required)",
+      "answer": "I have never worked at Robinhood"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you legally work authorized to work in the US? (required)",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Will you now (or in the future) require visa sponsorship in order to work in the US? (required)",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have: a) any Personal/Familial Relationships (current Robinhood employees or employees of Robinhood’s vendors); b) any Outside Business Activities that you wish to continue; c) any investment that is greater than 5% of the outstanding shares of a publicly-traded company; d) any investment in a private company that has a business relationship or that is a current competitor of Robinhood; or e) any Intellectual Property Ownership (patents, trademarks, copyrights) that you wish to retain and/or create/develop while at Robinhood? (required)",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Robinhood adheres to applicable laws and regulations in relation to government officials given inherent bribery and/or corruption risk. A government official is any person that performs a public function on any level or acts in any official capacity on behalf of a government or government owned entity. a) Do you currently hold or have you held, within the last 5 years, a position as a government official? b) Have you been referred or recommended for this position by a government official? c) Are you related to or have a close personal relationship with a government official? (required)",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your gender identity? (required)",
+      "answer": "Cisgender man"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your race or ethnicity? (required)",
+      "answer": "Hispanic or Latino"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your military status? (required)",
+      "answer": "I have never served in the military"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your military status?*",
+      "answer": "I have never served in the military"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your disability status?*",
+      "answer": "No, I don't have a disability"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your disability status? (required)",
+      "answer": "No, I don't have a disability"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "consent to Robinhood collecting, storing, and processing my responses to the demographic data surveys",
+      "answer": "true"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you identify as part of the LGBTQ+ community?",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have or are you pursuing a degree in Computer Science?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have or are you pursuing a degree in Data Science, Statistics, Computer Science, Economics, or a related quantitative field?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "are you willing to complete a background check?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "why are you looking for new opportunities",
+      "answer": "As a Master’s student in Computer Science at USC graduating in December 2027, I am seeking a Summer 2027 internship where I can apply predictive machine learning and distributed data systems to mission-critical supply chain challenges. My background building real-time anomaly detection pipelines (95% catch rate at EPAM) and predictive analytics frameworks aligns directly with Motorola Solutions’ focus on supply resilience."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "best way to contact you",
+      "answer": "Email: linero@usc.edu / Phone: 213-774-1818"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your base salary range expectations?*",
+      "answer": "$25 - $30 / hour"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you open to relocation? If so, please list your geographical areas/cities of choice.*",
+      "answer": "Yes, open to relocation. Preferred locations include Chicago, IL, Elgin, IL, or hybrid/remote arrangements."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "unrestricted employment authorization",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "non-compete agreement that might effect your ability to accept employment",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "excluded from federal procurement",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "currently working for a government entity",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "currently a student and will be returning to school",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "current g.p.a",
+      "answer": "3.67"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "require housing if hired",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "internship program begins monday, may 24, 2027",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how did you hear about this program",
+      "answer": "Handshake"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "please check one of the boxes below",
+      "answer": "No, I do not have a disability and have not had one in the past"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "hear about us",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how did you hear about",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "how did you hear about us?*",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "country phone code*",
+      "answer": "United States of America (+1)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "currently an employee of activision blizzard",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "worked for activision blizzard",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "served in the military",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "worked for microsoft corporation",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "relative or person with whom you have a close personal relationship",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "degree or certification you most recently received",
+      "answer": "Masters"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "graduation year*",
+      "answer": "2027"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any offer deadlines that we should be aware of? *",
+      "answer": "Not right now!"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have prior experience working at an options market making trading firm?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you live in New York or California? *",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever applied to a full time or internship position with Akuna in the past?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you applied to this role at Akuna previously?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I acknowledge that my resume must be submitted in PDF format to be considered.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "high school (or equivalent) graduation",
+      "answer": "Earlier than the above options"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "current immigration status/basis of your current work authorization",
+      "answer": "N/A (I do not require work authorization)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your GPA?*",
+      "answer": "3.7"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "I certify that all information I have provided in order to apply for this position with Akuna is true",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Disclaimer: Akuna Capital is a global company",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "when does it expire? (Please enter N/A",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "list any extension options for your current work authorization status",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "additional detail about your sponsorship needs",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What education level are you currently pursuing?*",
+      "answer": "Masters"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "returning to school after this program",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "are you currently living in the country of this program or open to relocating yourself to the country of this program?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "open to conducting your program in-person",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "what is the link to your portfolio/reel/code samples/website? if you do not have a portfolio/reel/code samples/website to share, please input 'na'*",
+      "answer": "https://github.com/glinerosuarez"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "applicant consent and privacy policy",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "phone device type*",
+      "answer": "Home Mobile"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "degree or certification*",
+      "answer": "Master’s or Post Graduate Degree – Incomplete"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "degree*",
+      "answer": "Master’s or Post Graduate Degree – Incomplete"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "gpa",
+      "answer": "3.67"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "start date*",
+      "answer": "08/2024"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "end date*",
+      "answer": "12/2027"
+    },
+    {
+      "match_type": "regex",
+      "pattern": "pronouns?",
+      "answer": "He, him, his"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "bound by any agreements with a current or former employer",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "start date month*",
+      "answer": "August"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "start date year*",
+      "answer": "2025"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "end date month*",
+      "answer": "December"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "end date year*",
+      "answer": "2027"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What motivates you to pursue an opportunity with Walleye Capital?*",
+      "answer": "I am interested in Walleye Capital because the role combines alternative data work, analytical rigor, and production workflows that directly support investment decisions. My background includes building high-volume data pipelines, improving data quality, and running quantitative analysis in production environments, and I am interested in applying that foundation in a setting where research, engineering, and real-world impact are tightly connected. I am also drawn to the chance to work closely with experienced data scientists and investors while contributing to systems and analyses that support real portfolio decisions."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "this is your moment to wow us! note: answering this question fully is the most important part of our interview process. first example",
+      "answer": "Built an agentic document extraction pipeline that ingests ESG data from more than 1,000 company reports using a LangChain orchestrator, fine-tuned vision-language models, OCR models, and PyTorch workflows. Designed the evaluation approach with custom datasets, Phoenix instrumentation, and OpenTelemetry traces to compare system versions rigorously. Improved extraction precision from 50% in the initial zero-shot system to 80% in the production RAG-based pipeline."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "this is your moment to wow us! note: answering this question fully is the most important part of our interview process. second example",
+      "answer": "Reduced average pipeline runtime by 50% while supporting Baker Hughes by optimizing Spark workloads, removing bottlenecks, and streamlining configuration across production data pipelines. The improvement materially increased system reliability and cut SLA breaches by 75%. This work required analyzing failure patterns in complex distributed jobs and turning that analysis into measurable production improvements."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "second example:",
+      "answer": "Reduced average pipeline runtime by 50% while supporting Baker Hughes by optimizing Spark workloads, removing bottlenecks, and streamlining configuration across production data pipelines. The improvement materially increased system reliability and cut SLA breaches by 75%. This work required analyzing failure patterns in complex distributed jobs and turning that analysis into measurable production improvements."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "this is your moment to wow us! note: answering this question fully is the most important part of our interview process. third example",
+      "answer": "Led the migration of high-volume data pipelines from AWS Athena to Delta Lake on Apache Spark and Databricks for Uptake, delivering a 10x reduction in query latency and about $100,000 in annualized savings. In the same environment, I built and maintained ETL pipelines processing more than 10 GB of IoT telemetry daily from over 20,000 vehicles. I also implemented data quality controls to prevent erroneous records from reaching production ML and analytics workloads."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "third example:",
+      "answer": "Led the migration of high-volume data pipelines from AWS Athena to Delta Lake on Apache Spark and Databricks for Uptake, delivering a 10x reduction in query latency and about $100,000 in annualized savings. In the same environment, I built and maintained ETL pipelines processing more than 10 GB of IoT telemetry daily from over 20,000 vehicles. I also implemented data quality controls to prevent erroneous records from reaching production ML and analytics workloads."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "do you have prior internship or co-op experience",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "what year will you graduate",
+      "answer": "2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "are you currently authorized to work in the united states",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "will you, at any point, require employer sponsorship to work in the united states",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "i understand that this position requires me to work on-site",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "at this time we do not offer relocation assistance to interns",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "what intern season are you interested in",
+      "answer": "Fall 2026"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "ideal start date in office",
+      "answer": "2026-09-01"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "what is your desired start date",
+      "answer": "06/01/2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "have you ever worked for copart",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "are you related to or know anyone that works or has worked at copart",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "please select the ethnicity which most accurately describes how you identify yourself",
+      "answer": "Hispanic or Latino"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how did you hear about us",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "address line 1",
+      "answer": "3030 Shrine Pl"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "postal code",
+      "answer": "90007"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "county*",
+      "answer": "Los Angeles"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "location*",
+      "answer": "Los Angeles, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "role description*",
+      "answer": "Built an agentic document-extraction pipeline for ESG data from more than 1,000 company reports using a LangChain LLM orchestrator, fine-tuned vision-language models, OCR, and PyTorch workflows. Designed evaluation datasets and instrumented agent calls with Phoenix and OpenTelemetry, improving extraction precision from 50% in a zero-shot approach to 80% with RAG."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "zip code",
+      "answer": "90007"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "please specify",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "are you seeking course credit for this internship",
+      "answer": "No, I am not seeking course credit for this internship."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "background check",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "comfortable working in a remote setting",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "what is a piece of software or tech gadget you couldn't live without",
+      "answer": "pdb. I really appreciate how easy it makes debugging software compared with many other languages and ecosystems, where inspecting state and stepping through execution is often more cumbersome."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "will you require visa sponsorship",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "are you proficient in sql",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "are you proficient in python",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "are you proficient in pyspark",
+      "answer": "Yes"
+    },
     {
       "match_type": "exact",
       "pattern": "please provide a brief summary of your experience in data management and analysis.*",
@@ -489,12 +794,1059 @@
       "match_type": "exact",
       "pattern": "are you subject to any restrictions in the scope of your contemplated employment activities as a result of your current or prior employment, such as agreements to protect confidential or proprietary information, or agreements not to compete or not to solicit former customers or employees?*",
       "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why are you interested in working at DISA Technologies?",
+      "answer": "I'm drawn to DISA Technologies' focus on data engineering and machine learning in uranium analytics because it aligns directly with my experience building high-throughput pipelines and ML systems for complex, high-stakes domains. At EPAM/Baker Hughes, I built real-time industrial IoT anomaly detection on Kafka and Spark, catching 95% of invalid records at ingress—experience that translates well to rigorous data quality demands in uranium data. At Impatico, I engineered an end-to-end agentic extraction pipeline processing 1,000+ sustainability reports and improved precision from 50% to 80% through regression eval datasets. I'm eager to apply my full-stack data engineering skills and hands-on ML experience to DISA's mission-critical data challenges."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How many years of mining, manufacturing, or industry related job experience do you have?*",
+      "answer": "0-1 years"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you or have you in the past been a contingent work or contractor for GLOBAL FOUNDRIES?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you applied to GLOBAL FOUNDRIES within the past 6 months?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you held an active U.S. security clearance within the last 2 years?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please re-confirm the university you currently attend\n*",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have relevant internship experience at a proprietary trading firm?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Terms & Conditions*",
+      "answer": "I agree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you know anyone who currently works for SageSure?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have prior experience working in the insurance industry?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which best describes the current or most recent industry in which you work?*",
+      "answer": "Software/Technology"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you at least 16 years old?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you legally qualified to work in the US?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you now or has a government agency proposed that you be excluded as a pharmacist or other employee from providing services to an employer participating in a government health care program such as Medicare or Medicaid?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please explain*",
+      "answer": "I built end-to-end data pipelines and analytics systems that directly drove business decisions. At Impatico, I engineered a document extraction pipeline processing 1,000+ sustainability reports, building regression evaluation datasets that improved structured data precision from 50% to 80%. At EPAM/Baker Hughes, I developed real-time IoT data quality systems on Kafka and Spark that caught 95% of invalid records at ingress, preventing costly downstream errors. At Perficient/ACS, I optimized Spark pipelines on AWS EMR, reducing runtime from 24 hours to under 1 hour and saving $10,000 monthly. I'm passionate about asking \"why\" in the data—instrumenting tracing with Arize Phoenix to eliminate bottlenecks, building hybrid retrieval systems, and translating complex datasets into actionable insights. I thrive in fast-paced environments where data drives real customer impact."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your desired compensation?*",
+      "answer": "Open to discussion based on total compensation package and growth opportunities"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you available to work approximately 40 hours per week for the full internship period listed in the posting?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you able to work at the location and according to the work arrangement listed in this posting for the duration of the internship?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why are you interested in this specific internship opportunity?*",
+      "answer": "I'm drawn to this Solutions Engineer internship because it bridges my graduate training in computer science with hands-on data warehouse engineering. At Impatico, I built end-to-end pipelines processing 1,000+ documents and scaled retrieval systems to eliminate latency bottlenecks. At EPAM/Baker Hughes, I developed real-time data quality checks on Kafka and Spark, catching 95% of invalid records at ingress. At Perficient/ACS, I optimized Spark pipelines on AWS EMR, reducing runtime from 24 hours to under 1 hour and saving $10,000/month. I'm excited to apply this experience—spanning streaming architectures, query optimization, and production data systems—to help Midland deliver robust data solutions for its customers while deepening my expertise in enterprise data warehousing."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How does this internship align with your academic studies, career interests, or longer-term career goals?*",
+      "answer": "This internship aligns perfectly with my M.S. in Computer Science from USC and my track record building scalable data systems. At EPAM, I engineered real-time anomaly detection on Kafka and Spark for industrial IoT sensors, catching 95% of invalid records. At Perficient, I designed high-throughput Spark pipelines on AWS EMR that reduced runtime from 24 hours to under 1 hour, saving $10,000/month. I'm eager to apply my data engineering expertise—ETL optimization, distributed processing, and analytics—to data warehouse solutions that drive business intelligence. Long-term, I aim to architect enterprise data platforms, and this role offers hands-on exposure to production DW design, query optimization, and cross-functional stakeholder collaboration critical for that trajectory."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your desired total compensation?*",
+      "answer": "$50/hour"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Outside work and business opportunities: whether personally benefiting from it or not, do you undertake any work, service, started or will start any business, have or will come across any business opportunity which may conflict with my work duties at Tencent?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you actively enrolled as a student at an accredited college or university?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which option are you more interested in (Internship or Co-Op)?*",
+      "answer": "Co-Op"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have housing available within 30 miles of our facility (Houston, TX 77401)?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "_r_26_",
+      "answer": "Gabriel Linero"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This field is required",
+      "answer": "<UNKNOWN>"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This field is required Month",
+      "answer": "UNKNOWN"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This field is required Year",
+      "answer": "2025"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "We respect the privacy of candidates for employment. This Privacy Notice sets forth how we will use the information we obtain when you apply for a position through this career site. If you do not consent to the terms of this Privacy Notice, please do not submit information to us.*",
+      "answer": "I have read and consent to these terms and conditions."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If referred by an employee, please indicate who.",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Were you referred by an internal employee of Legend Biotech? *",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a relative of any employee at Legend Biotech?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Permanent Address",
+      "answer": "Los Angeles, CA, USA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Current/Most Recent Employer",
+      "answer": "Impatico"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Applicable to onsite positions only.",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How did you initially hear about this job?*",
+      "answer": "Online Job Board"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Select ‘Yes’ to join Braze’s Talent Community and receive newsletters to help you stay up to date on career-related news, events and opportunities at Braze. *",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Duolingo account",
+      "answer": "Yes, gabolingo"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a Duolingo account? If yes, what is your username?*",
+      "answer": "Yes, gabolingo"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Why are you interested in Duolingo",
+      "answer": "Duolingo operates at massive scale, delivering millions of bite-sized, interactive learning sessions daily where experimentation, telemetry, and machine learning directly shape learner retention. What excites me most is applying rigorous statistical evaluation and production data pipelines to personalize learning outcomes. At Impatico, I built regression evaluation datasets and instrumented telemetry across 1,000+ workflows, lifting precision from 50% to 80%, and at EPAM (Baker Hughes), I built real-time anomaly detection pipelines catching 95% of invalid records at ingress. I want to bring this discipline in experimentation, metric design, and scalable data engineering to Duolingo's Data Science team."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "How will your personal experiences make an impact at Duolingo",
+      "answer": "As an international Master's student in Computer Science at USC and Director of the Society of Hispanic Professional Engineers (SHPE), I have experienced firsthand how accessible language and educational tools unlock opportunity across diverse backgrounds. That perspective drives my analytical rigor: ensuring models and product experiments perform equitably across global learner cohorts. Technically, my experience optimizing distributed Spark pipelines at Perficient—cutting runtime from 24 hours to under 1 hour—and building evaluation frameworks at Impatico means I pair product empathy with strong statistical and systems fundamentals."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your expected graduation timeline?*",
+      "answer": "Spring/Summer 2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "willing to work from the office location",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Which office location are you most interested in",
+      "answer": "New York, NY"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Where did you hear about this job",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "sponsored conferences have you attended",
+      "answer": "ColorStack"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "authorized to work lawfully in the United States for Duolingo",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If so, are you eligible or currently in a period of Optional Practical Training (OPT)?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If so, are you eligible or currently in a period of Optional Practical Training (OPT)?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "After the OPT, are you eligible for a 24-month OPT extension or are currently in a 24-month OPT extension based upon a degree from a qualifying U.S. institution in Science, Technology, Engineering, or Mathematics after the Optional Practical Training (OPT)?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "After the OPT, are you eligible for a 24-month OPT extension or are currently in a 24-month OPT extension based upon a degree from a qualifying U.S. institution in Science, Technology, Engineering, or Mathematics after the Optional Practical Training (OPT)?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Will you now, or in the future, require sponsorship (i.e. H-1B visa, etc.) to legally work in the U.S.?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Will you now, or in the future, require sponsorship (i.e. H-1B visa, etc.) to legally work in the U.S.?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have legal authority to work permanently in the United States?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why are you interested in this specific internship?*",
+      "answer": "My background sits at the intersection of data engineering and applied AI, and this internship offers a direct outlet for both. At Impatico, I built agentic document extraction pipelines and hybrid retrieval systems that turned unstructured data into structured business intelligence — exactly the kind of work P&C IT Services does when helping business units optimize information and processes. At EPAM/Baker Hughes, I implemented real-time IoT anomaly detection on Kafka and Spark, catching 95% of invalid records at ingress, which sharpened my instinct for data quality and system reliability. I'm drawn to National Interstate's specialty insurance focus because the domain demands precise, high-stakes data infrastructure — the kind of environment where the engineering rigor I've developed translates directly into measurable business impact."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What interests you about working at Great American Insurance Group?*",
+      "answer": "What draws me to Great American Insurance Group is the intersection of specialty P&C operations and modern data infrastructure — a space where my engineering work directly drives business outcomes. At Impatico, I built end-to-end agentic pipelines processing 1,000+ complex corporate documents, improving structured extraction precision from 50% to 80%, and at EPAM/Baker Hughes I engineered real-time IoT anomaly detection on Kafka and Spark that caught 95% of invalid records at ingress. P&C IT Services' mandate — spanning software development, data management, and cloud services — maps directly to that experience. I'm excited to apply agentic AI and data engineering skills within a specialty insurance context where the complexity of the domain makes robust, reliable systems genuinely critical."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What are you hoping to learn or gain from your internship experience?*",
+      "answer": "I'm hoping to deepen my applied experience at the intersection of software engineering and enterprise data systems within a regulated industry like insurance. Having built agentic AI pipelines and real-time IoT anomaly detection systems at Impatico and EPAM/Baker Hughes, I want to see how large-scale P&C IT organizations architect cloud infrastructure, enforce data governance, and manage security at scale. I also want to sharpen my ability to translate complex technical solutions into business value—skills critical in specialty insurance where data quality directly impacts underwriting decisions. Collaborating with seasoned engineers on production systems will help me bridge my M.S. Computer Science foundations with real-world enterprise engineering practices."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you applied on any previous occasions for employment in any capacity with Micron?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been terminated or asked to resign by any former employer for the following reasons:*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any plans to join the board of directors of a for-profit company prior to starting a job with Micron?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "In the last 5 years, have you been an employee of a U.S. federal, state, or local government?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Micron is required to comply with federal reporting regulations regarding those who seek employment with the company. We need to know whether you are a U.S. worker. A U.S. worker is defined by the U.S. Department of Labor as a 1) U.S. citizen, 2) U.S. national, 3) U.S. legal permanent resident, 4) refugee, or 5) person granted asylum. Are you in one of the above five groups?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Search by Keyword",
+      "answer": "Data Engineer Intern"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Search by Location",
+      "answer": "Los Angeles, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "County/State",
+      "answer": "Los Angeles, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever applied for any position in Bunge?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently a Bunge or Legacy Viterra employee?",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been hired at Bunge?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If Hired, can you show proof of age?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Address Line1*",
+      "answer": "Los Angeles, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Zip/Post Code*",
+      "answer": "90001"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Position",
+      "answer": "Data Science Intern"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Relationship",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Notification:",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Hear more about career opportunities",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "1. Are you a healthcare professional with an ACTIVE LICENSE? If Yes, please provide answers to Questions 2-4. If No, please skip to Question 5*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "7. Are you legally entitled to work in the country in which you are applying for a role with Regeneron?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "8. Are you one of the Following:1. US Citizen2. Lawful Permanent Resident3. Temporary Resident under IRCA4. Asylee or Refugee*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you 16 years of age or older?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently employed by the University of Miami or University of Miami Health System?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you attended the University of Miami as student on or after 1/1/2015?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a license or certification relevant to this application?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have or have you had any restrictions on your professional license / certification?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently involved in any proceeding that could affect your license / certification?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "University of Miami policy prohibits employees from conducting business (not related to regular employment) with the University itself. Do you own or have ownership interest in a business that sells products or services to the University?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I consent to my interview being recorded via BrightHire, Inc. (United States) to assist in our recruiting efforts. *",
+      "answer": "Yes, I consent"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you, or do you expect to be, engaged in any other business or employment while employed by CCHMC?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you the subject of any past or current investigation, or anticipate that you may be under investigation in the future, for a matter that could result in your exclusion from any federally funded healthcare program?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you currently have a relative or household member working at RGA?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select all the software and languages for which you have intermediate level or better experience.*",
+      "answer": "SQL, Python"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What college/university are you currently attending?*",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently or have you in the past provided services to Dairyland Power Cooperative as a contract worker or consultant?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a relative presently employed at or retired from Dairyland?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a valid driver's license? (A valid drivers license is a job-related requirement of some positions at Dairyland)*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever worked for the executive branch of the federal government in a civilian position?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever worked for Maricopa Association of Governments?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been discharged, requested or forced to resign from any position for misconduct or unsatisfactory performance?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "MAG requires that employees reside in the MAG region or move into the MAG region within 30 days of their start date. Do you currently reside in the MAG region (https://azmag.gov/About-Us/Member-Agencies)?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please provide the current or anticipated outside employer, position and estimated number of hours worked per week.*",
+      "answer": "None"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Would you be willing to move into the MAG region within 30 days of your start date?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you able to provide 2-3 professional references?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you know of any reason(s) why you may not be bondable?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you provided true and accurate information in this application, including the information on your resume?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you an owner or investor in an entity within the alcoholic beverage industry or in an entity that has a business relationship with Constellation Brands? (excluding investments in a publicly traded entity)Example: Producer, Competitor, Distributor, Supplier/Vendor, Grower, Wholesale Club, Retailer, Bar, Restaurant*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a consultant, endorser, social media influencer, advisor, or mentor in the alcohol beverage industry or an entity that has a business relationship with Constellation Brands? (including compensated and non-compensated) Example: Producer, Competitor, Distributor, Brand Ambassador, Supplier/Vendor, Grower, Wholesale Club, Retailer, Social Media Influencer*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any additional jobs you plan to continue if you are employed at Constellation Brands? Example: Any additional jobs must be disclosed*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you sit on any boards?Example: Chamber Boards, Entity boards, town boards, school boards, other organizations (profit or not for profit)*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you currently hold or are you seeking election or appointment at a federal, state, county or local government position?Example: Elected or appointed official*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you aware of any potential conflicts of interest that could affect your employment with Constellation Brands?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you legally able to work in the country where this job is located?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select your age category:*",
+      "answer": "18 years of age and Over"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select your Walmart Associate Status/Affiliation:*",
+      "answer": "Have never been an employee of Walmart Inc or any of its subsidiaries"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you already left Active Duty, or will you leave Active Duty in the near future by separation with a favorable characterization of discharge OR return to part-time service in the Guard/Reserve? Applicant: A “Yes” answer to the above question will require you to provide your Separation Date. If you do not wish to provide this date, please select an answer other than “Yes”.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your WIN?If you are unsure, copy & paste this link into your browser: WMlink/WIN(Please ensure you enter a 9-digit number.)*",
+      "answer": "000000000"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Login",
+      "answer": "gabriel.linero@usc.edu"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I authorize Spectrum to contact me about my application, career opportunities and events via text messaging. I further understand that if I no longer want Spectrum to contact me via text messaging, I can opt out by updating my Candidate Profile.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Where did you first hear about this job?*",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Will you require a reasonable accommodation to complete the hiring process which may include technical testing, virtual and in-person style interviews?",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This internship is based in SF or NYC. Are you able to work in our office 3 days/week throughout the internship? Please select the best option below. (Please note that we will not provide relocation support or housing assistance, and ask that our interns reside in the office location for which they are applying.)*",
+      "answer": "San Francisco"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you available for the entire duration of the internship? (June 1st to August 31st)*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Level of education completed once you’ve graduated?*",
+      "answer": "Master's Degree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Where did you hear about this internship?",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What best describes the type of opportunities you're interested in:*",
+      "answer": "Internship"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "<p>I consent to the retention of my personal data for the purpose of considering me for employment for an additional 2 years (i.e. 4 years total). I understand I may withdraw my consent at any time.</p><div>&nbsp;</div>",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I understand that any offers of employment may be conditioned, where legally permissible, upon my satisfactory completion of one or more pre-employment screening processes. Additionally, if the physical requirements of the job necessitate, I understand that an offer of employment may also be conditioned upon my satisfactory completion of a pre-employment medical exam.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a relative who works for the company for which you are applying?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your desired hourly pay rate?*",
+      "answer": "35"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your desired hourly rate?*",
+      "answer": "35"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your current (or most recent) company?*",
+      "answer": "Impatico"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How did you first hear about this position?*",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you over the age of 18?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your current level of study?*",
+      "answer": "Graduate"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which type of internship are you seeking?*",
+      "answer": "IT Internship"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which college did you attend?*",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This role is based out of our Boston, MA office since CarGurus operates in a hybrid model. You will need to be within a commutable distance to the office. Are you comfortable with this requirement?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your current class or academic standing?*",
+      "answer": "Graduate Student"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Can you commit to a 12-week summer internship?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have reliable transportation to and from work?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This job requires 4 days a week onsite (Monday-Thursday). Are you comfortable with this?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Lightmatter follows a hybrid work model.",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How would you describe your racial/ethnic background?",
+      "answer": "I prefer not to answer"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How would you describe your sexual orientation?",
+      "answer": "Prefer not to say"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I have United States government or public institution employment experience (federal, state, or local) either as an employee or contractor/consultant.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you possess a valid work permit in the country for which the position resides?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you possess a valid residency permit in the country for which the position resides?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you previously interviewed for a position at Lumentum?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please note the expectation for this role is to work in our Chicago office - please confirm this works for you.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which University do/did you attend?*",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What education level are you currently pursuing?*",
+      "answer": "Master's Degree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Search your transcripts",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a Compassion Sponsor or Donor?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you related to any employee(s) or anyone associated with Compassion (Board Member, Contractor, Etc.)?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Compassion International adheres to the statement of faith established by the World Evangelical Alliance. Adherence to this statement of faith is a condition of employment and continued employment with Compassion.We believe...in the Holy Scriptures as originally given by God, divinely inspired, infallible, entirely trustworthy; and the supreme authority in all matters of faith and conduct...One God, eternally existent in three persons, Father, Son, and Holy Spirit...Our Lord Jesus Christ, God manifest in the flesh, His virgin birth, His sinless human life, His divine miracles, His vicarious and atoning death, His bodily resurrection, His ascension, His mediatorial work, and His Personal return in power and glory...The Salvation of lost and sinful man through the shed blood of the Lord Jesus Christ by faith apart from works, and regeneration by the Holy Spirit...The Holy Spirit, by whose indwelling the believer is enabled to live a holy life, to witness and work for the Lord Jesus Christ...The Unity of the Spirit of all true believers, the Church, the Body of Christ...The Resurrection of both the saved and the lost; they that are saved unto the resurrection of life, they that are lost unto the resurrection of damnation. Do you agree with Compassion International’s Statement of Faith?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you attend a local church (in-person or virtually)?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Type of employment desired*",
+      "answer": "Internship"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Tell us how you came to faith in Christ.*",
+      "answer": "This question is personal and faith-based, and I am not able to answer it on Gabriel's behalf without verified information about his personal faith journey. Gabriel should provide his own authentic, personal testimony here."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I have read and meet the applicant qualifications for Compassion's Internship Program.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you hoping to receive school credit for this internship?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I understand this internship is based in Colorado Springs, CO at Compassion's HQ. Housing options will be provided.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What college/university did/do you attend?*",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Tell us what type(s) of internships you are interested in (ex. Software Development, Donor Research, etc.). A list of positions offered this year can be found in the job description.*",
+      "answer": "Software Development, Data Engineering"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What specific skills do you have that are applicable to your job preferences listed above? Include skills you have used in previous jobs, volunteer work, and coursework.*",
+      "answer": "I bring hands-on experience across the full data and software engineering stack. At Impatico, I engineered an end-to-end agentic document extraction pipeline processing 1,000+ sustainability reports, building hybrid retrieval systems (vector + BM25) and improving structured data extraction precision from 50% to 80%. At EPAM/Baker Hughes, I developed real-time IoT anomaly detection on Apache Kafka and Spark, catching 95% of invalid sensor records at ingress, and implemented Model Context Protocol microservices for natural language data querying. At Perficient, I designed high-throughput Spark pipelines on AWS EMR that cut runtime from 24 hours to under 1 hour, saving $10,000/month. My USC M.S. in Computer Science reinforced these skills with rigorous coursework in machine learning, distributed systems, and databases."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a relative that is currently working as an employee of Piper Sandler?The term \"Relative\" means any person who is related to another person as spouse, mother, father, son, daughter, sister, brother, mother-in-law, father-in-law, son-in-law, daughter-in-law, brother-in-law, sister-in-law, stepparent, stepchild, stepbrother, stepsister, aunt, uncle, nephew, niece, grandparent, grandchild, domestic partner (that is, a person whos life is interdependent with and who shares a common residence with another), or the daughter or son of a domestic partner.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Candidate Signature Date*",
+      "answer": "05"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "E-mail address...",
+      "answer": "gabriellinero@usc.edu"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This is a paid internship with an hourly rate of $30. Would you be comfortable moving forward at this rate?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How many hours per week would you be available to work for the remainder of 2026, and how many hours per week in 2027?*",
+      "answer": "40 hours per week for the remainder of 2026, and 40 hours per week in 2027."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Type to Add Skills*",
+      "answer": "Python, SQL, Apache Spark, Apache Kafka, AWS EMR, Vector Search, BM25 Retrieval, RAG Pipelines, LLM Tool-Calling, Model Context Protocol (MCP), OpenTelemetry, Arize Phoenix, Data Pipeline Engineering, ETL/ELT, Anomaly Detection, Structured Data Extraction, Product Analytics, Machine Learning, NLP, Full-Stack Development"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a relative of a current senior level person or senior commercial person for a company other than State Street?(e.g. Chief Executive Officer, Chief Financial Officer, Senior Investment Officer)*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select one of the below options:*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If yes, what is your relationship with this individual? Enter N/A if not applicable.*",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently the subject of any investigation or inquiry by an employer because of allegations of misconduct or harassment on your part?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please verify you are human, count the number of t in eeootteotto.*",
+      "answer": "2"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your top location preference? *",
+      "answer": "Costa Mesa, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a current or former KPMG employee who worked on the Sallie Mae engagement team during the last 24 months?Please note: If you worked at MPMG in the last 24 months but not on the Sallie Mae engagement team, please select 'No'.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you the spouse, spousal equivalent, parent, dependent, nondependent child, or sibling of a KPMG employee who worked on the Sallie Mae engagement team during the last 12 months?Please note: If your spouse, spousal equivalent, parent, dependent, nondependent child, or sibling worked at KPMG during the last 12 months, but not on the Sallie Mae engagement team, please select 'No'.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "solely to determine your eligibility under U.S. law to receive information and materials subject to U.S. export controls",
+      "answer": "A person lawfully admitted for permanent residence of the United States (i.e., “Green Card” holder)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Will you be physically located in the United States and available for the full internship, June 7–August 13, 2027?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If not 18 years old, can you furnish a state work permit?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you related to any person currently employed at PatientPoint?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Would you like to receive communications via SMS and/or WhatsApp to the number provided above from PatientPoint regarding your application process? Message & data rates may apply and message frequency may vary. If you select no, we will only communicate with you via email and/or telephone calls. If you select yes and change your mind, you can always reply STOP to opt out.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you currently live in the Cincinnati metropolitan area, or will you be returning to your established home in the area for the summer? *",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Language*",
+      "answer": "English"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Comprehension*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Reading*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Speaking*",
+      "answer": "English"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Writing*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you been employed within the last 24 months by the Barclays Group Statutory Auditor, KPMG? (Please do not include insights programmes, or internships unless working specifically on the Barclays account)*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Connected Persons:As part of our pre-employment screening process, we may need to understand if you are related to a Barclays Stakeholder.* This is so that we can identify and manage any potential conflicts of interest. Barclays Stakeholders are typically senior decision-makers at client firms, our suppliers, our regulators or individuals defined as Politically Exposed Persons (PEPs), such as government ministers and senior civil servants. Barclays Stakeholders are able to influence or control whether Barclays obtains or retains business or secures an advantage. (*)For further guidance, please click hereTo the best of your knowledge and understanding, are you related to a Barclays Stakeholder? (Please note that a Barclays employee is not considered a Barclays Stakeholder)*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Barclays accept one application per season for any of our Early Career programme opportunities. You will therefore need to choose only one region, programme and business area. Multiple applications will not be considered. I confirm this is my first application to any programme.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Desired Total Compensation?*",
+      "answer": "$35/hour"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you now, or have you ever been known by any other name, or have you changed your name (first or last)?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If you answered \"Yes\" to the above question, please provide additional information here:",
+      "answer": "I am legally authorized to work in the United States and do not require visa sponsorship now or in the future. I am a U.S.-based candidate located in Los Angeles, CA, holding an M.S. in Computer Science from the University of Southern California, and I am fully available to work onsite in Washington, DC for the duration of the internship from May 25 to August 13, 2027."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a family member or personal friendship with a current team member of Breeze Airways?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please indicate your level of Microsoft Office 365 Proficiency*",
+      "answer": "Intermediate"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you intend to sit for the CPA exam and pursue a CPA license?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you completed all educational requirements to be eligible for full-time employment, including completing your final degree and any coursework needed to sit for certifications (like the CPA exam)?*",
+      "answer": "I am currently pursuing the requirements and will complete them in the future."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your first office location preference? Please select the US geographic region:Midwest: Illinois, Indiana, Iowa, Michigan, Minnesota, Missouri, Ohio, WisconsinNortheast: Connecticut, Maryland, Massachusetts, New Jersey, New York, Pennsylvania, Vermont, Washington DCSoutheast: Alabama, Arkansas, Florida, Georgia, Kentucky, Louisiana, North Carolina, South Carolina, Tennessee, VirginiaSouthwest: Arizona, Oklahoma, TexasWest: California, Colorado, Nevada, Oregon, Utah, WashingtonPuerto Rico: San Juan officePlease visit https://pwc.to/us-offices to review a full list of offices.*",
+      "answer": "West: California, Colorado, Nevada, Oregon, Utah, Washington"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you able to commit to a full-time internship lasting at least 8 weeks? If this is not an internship position, please choose \"Not Applicable.\"Note: PwC internships require a full-time commitment of at least 40 hours per week during normal business hours. Winter internships run from January to March/April, while summer internships span June to mid-August. While you may earn credit for the internship, interns are encouraged to focus fully on the PwC experience and, therefore, are asked not to enroll in traditional academic courses during this period.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Within the last 24 months, have you worked with a PwC engagement team as a client?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently working, or have you worked, as third party labor or an independent contractor to PwC?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your preferred office in the West Region?*",
+      "answer": "Los Angeles"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you at least 18 yrs of age?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever applied to Ensign-Bickford Industries, Inc. or any of its subsidiaries (AFB International, Cawood Scientific, Ensign-Bickford Aerospace and Defense, or EnviroLogix)?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have a legal right to live and work in the US?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select your current status:*",
+      "answer": "Graduate Student"
     }
-    ],
-    "field_defaults": {
-        "veteran_status": false,
-        "gender": "Male",
-        "race_ethnicity": "Hispanic or Latino",
-        "disability_status": false
+  ],
+  "field_defaults": {
+    "veteran_status": false,
+    "gender": "Male",
+    "race_ethnicity": "Hispanic or Latino",
+    "disability_status": false
+  },
+  "question_answers": [
+    {
+      "match_type": "contains",
+      "pattern": "country do you currently reside in",
+      "answer": "United States"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "country",
+      "answer": "United States"
     }
+  ]
 }

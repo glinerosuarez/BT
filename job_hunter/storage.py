@@ -103,7 +103,8 @@ class JobStore:
                 manual_fit_reason_codes TEXT,
                 manual_labeled_at TEXT,
                 notified INTEGER NOT NULL DEFAULT 0,
-                notified_at TEXT
+                notified_at TEXT,
+                run_id INTEGER REFERENCES run_logs(id)
             );
 
             CREATE TABLE IF NOT EXISTS seen_events (
@@ -314,6 +315,8 @@ class JobStore:
         self._ensure_column("jobs", "semantic_scorer_version", "TEXT")
         self._ensure_column("jobs", "semantic_text_hash", "TEXT")
         self._ensure_column("jobs", "stage2_combined_label", "TEXT")
+        self._ensure_column("jobs", "run_id", "INTEGER REFERENCES run_logs(id)")
+        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_jobs_run_id ON jobs(run_id)")
         self._ensure_column("run_logs", "normalized_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("run_logs", "rejected_missing_core_fields_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("run_logs", "after_stage_1a_count", "INTEGER NOT NULL DEFAULT 0")
@@ -474,9 +477,10 @@ class JobStore:
                             return str(candidate["dedupe_key"])
         return ""
 
-    def insert_job(self, job: JobRecord, dedupe_key: str) -> bool:
+    def insert_job(self, job: JobRecord, dedupe_key: str, run_id: int | None = None) -> bool:
         now_iso = job.ingested_at
         payload = asdict(job)
+        target_run_id = run_id if run_id is not None else payload.get("run_id")
         try:
             combined_label = (
                 str(payload.get("stage2_combined_label") or "").strip()
@@ -499,8 +503,8 @@ class JobStore:
                     semantic_profile_id, semantic_model_name, semantic_scorer_version,
                     semantic_text_hash, stage2_combined_label, age_days, age_unknown, source_detail,
                     source_metadata, source_quality_status, source_quality_reason_codes,
-                    source_quality_prev_status, source_quality_recovered_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    source_quality_prev_status, source_quality_recovered_at, run_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     dedupe_key,
@@ -553,6 +557,7 @@ class JobStore:
                     json.dumps(payload["source_quality_reason_codes"]),
                     payload["source_quality_prev_status"],
                     payload["source_quality_recovered_at"],
+                    target_run_id,
                 ),
             )
             self._conn.execute(
@@ -576,6 +581,16 @@ class JobStore:
             self.update_existing_job(job, dedupe_key)
             self._conn.commit()
             return False
+
+    def assign_run_id_to_dedupe_keys(self, dedupe_keys: list[str], run_id: int) -> None:
+        if not dedupe_keys:
+            return
+        placeholders = ",".join("?" for _ in dedupe_keys)
+        self._conn.execute(
+            f"UPDATE jobs SET run_id = ? WHERE dedupe_key IN ({placeholders})",
+            [run_id, *dedupe_keys],
+        )
+        self._conn.commit()
 
     def update_existing_job(self, job: JobRecord, dedupe_key: str) -> dict[str, object]:
         row = self._conn.execute(
@@ -855,7 +870,7 @@ class JobStore:
         )
         self._conn.commit()
 
-    def log_run(self, outcome: PipelineOutcome) -> None:
+    def log_run(self, outcome: PipelineOutcome) -> int:
         cursor = self._conn.execute(
             """
             INSERT INTO run_logs (
@@ -978,6 +993,7 @@ class JobStore:
                     ),
                 )
         self._conn.commit()
+        return int(run_log_id)
 
     def record_source_item_results(self, source_name: str, item_results: list[dict[str, str]]) -> None:
         for result in item_results:

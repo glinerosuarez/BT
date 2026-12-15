@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from job_hunter.apply.adapters.ashby import AshbyAdapter
+from job_hunter.apply.adapters.eightfold import EightfoldAdapter
 from job_hunter.apply.adapters.greenhouse import GreenhouseAdapter
 from job_hunter.apply.adapters.handshake import HandshakeAdapter
 from job_hunter.apply.adapters.handshake_fellow import HandshakeFellowAdapter
@@ -63,6 +65,7 @@ class ApplicationService:
         phenom_adapter: PhenomAdapter | None = None,
         oracle_hcm_adapter: OracleHCMAdapter | None = None,
         successfactors_adapter: SuccessFactorsAdapter | None = None,
+        eightfold_adapter: EightfoldAdapter | None = None,
         email_code_client: GmailVerificationCodeClient | None = None,
     ) -> None:
         self.settings = settings
@@ -79,6 +82,7 @@ class ApplicationService:
         self.phenom_adapter = phenom_adapter or PhenomAdapter()
         self.oracle_hcm_adapter = oracle_hcm_adapter or OracleHCMAdapter()
         self.successfactors_adapter = successfactors_adapter or SuccessFactorsAdapter()
+        self.eightfold_adapter = eightfold_adapter or EightfoldAdapter()
         self.email_code_client = email_code_client
 
 
@@ -90,7 +94,21 @@ class ApplicationService:
             raise RuntimeError(f"Job id {job_id} is not eligible for auto-apply because profile_match_label is not 'pass'.")
 
         profile, answers = load_application_inputs(self.settings.tailoring_profile_root, profile_name)
-        resolver = AnswerResolver(profile=profile, answers=answers)
+        job_dict = dict(job) if job is not None else {}
+        resolver = AnswerResolver(
+            profile=profile,
+            answers=answers,
+            default_account_password=self.settings.apply_default_account_password,
+            profile_name=profile_name,
+            profile_root=self.settings.tailoring_profile_root,
+            apply_anthropic_model=self.settings.apply_anthropic_model or "claude-sonnet-4-6",
+            enable_llm_fallback=True,
+            job_metadata={
+                "company": str(job_dict.get("company") or ""),
+                "title": str(job_dict.get("title") or ""),
+                "description": str(job_dict.get("description") or ""),
+            },
+        )
         tailoring_artifact = self._ensure_tailoring_artifact(job_id=job_id, profile_name=profile_name, force=force)
         context = self._build_adapter_context(
             profile,
@@ -103,8 +121,31 @@ class ApplicationService:
         try:
             page = session.new_page()
             initial_target_url = self._initial_target_url(job)
-            page.goto(initial_target_url, wait_until="domcontentloaded")
             try:
+                try:
+                    page.goto(initial_target_url, wait_until="domcontentloaded")
+                except Exception as exc:
+                    job_url = str(job["url"] or "").strip()
+                    if job_url and job_url != initial_target_url:
+                        try:
+                            initial_target_url = job_url
+                            page.goto(initial_target_url, wait_until="domcontentloaded")
+                        except Exception as inner_exc:
+                            raise UnsupportedApplyTargetError(
+                                source=str(job["source"] or ""),
+                                target_url=initial_target_url,
+                                current_url=initial_target_url,
+                                blocker_reason="unsupported_portal",
+                                details={"message": f"Navigation failed: {inner_exc}"},
+                            )
+                    else:
+                        raise UnsupportedApplyTargetError(
+                            source=str(job["source"] or ""),
+                            target_url=initial_target_url,
+                            current_url=initial_target_url,
+                            blocker_reason="unsupported_portal",
+                            details={"message": f"Navigation failed: {exc}"},
+                        )
                 adapter_name, adapter, target_url = self._resolve_adapter(job, page, initial_target_url)
             except UnsupportedApplyTargetError as exc:
                 run_id = self.store.create_application_run(
@@ -161,10 +202,31 @@ class ApplicationService:
                 )
                 session_adapter_name = adapter_name
                 page = session.new_page()
+                if adapter_name == "oracle_hcm":
+                    try:
+                        ctx = getattr(page, "context", None)
+                        if ctx is not None and hasattr(ctx, "clear_cookies"):
+                            ctx.clear_cookies()
+                    except Exception:
+                        pass
                 try:
                     page.goto(target_url, wait_until="domcontentloaded", timeout=60000)
                 except TypeError:
                     page.goto(target_url, wait_until="domcontentloaded")
+
+            if adapter_name == "greenhouse":
+                current_url = str(getattr(page, "url", "") or "")
+                parsed = urlparse(current_url)
+                host = parsed.netloc.lower()
+                is_hosted_greenhouse = host.endswith("greenhouse.io") or host == "grnh.se"
+                if not is_hosted_greenhouse or not self.greenhouse_adapter.is_greenhouse_target(current_url, page=page):
+                    gh_url = self._page_greenhouse_apply_url(page)
+                    if gh_url and self.greenhouse_adapter.is_greenhouse_target(gh_url, page=page):
+                        try:
+                            page.goto(gh_url, wait_until="domcontentloaded", timeout=60000)
+                        except TypeError:
+                            page.goto(gh_url, wait_until="domcontentloaded")
+                        target_url = str(getattr(page, "url", gh_url) or gh_url)
 
 
             duplicate = self.store.find_application_run(
@@ -251,6 +313,8 @@ class ApplicationService:
                 "captcha",
                 "manual_checkpoint_required",
                 "candidate_account_bootstrap_required",
+                "submission_flagged",
+                "email_verification_required",
             }
         )
 
@@ -270,7 +334,21 @@ class ApplicationService:
             raise RuntimeError(f"Job id {job_id} is not eligible for auto-apply because profile_match_label is not 'pass'.")
 
         profile, answers = load_application_inputs(self.settings.tailoring_profile_root, profile_name)
-        resolver = AnswerResolver(profile=profile, answers=answers)
+        job_dict = dict(job) if job is not None else {}
+        resolver = AnswerResolver(
+            profile=profile,
+            answers=answers,
+            default_account_password=self.settings.apply_default_account_password,
+            profile_name=profile_name,
+            profile_root=self.settings.tailoring_profile_root,
+            apply_anthropic_model=self.settings.apply_anthropic_model or "claude-sonnet-4-6",
+            enable_llm_fallback=True,
+            job_metadata={
+                "company": str(job_dict.get("company") or ""),
+                "title": str(job_dict.get("title") or ""),
+                "description": str(job_dict.get("description") or ""),
+            },
+        )
         tailoring_artifact = self._ensure_tailoring_artifact(job_id=job_id, profile_name=profile_name, force=force)
         context = self._build_adapter_context(
             profile,
@@ -438,7 +516,21 @@ class ApplicationService:
             raise RuntimeError(f"Job id {job_id} not found.")
 
         profile, answers = load_application_inputs(self.settings.tailoring_profile_root, profile_name)
-        resolver = AnswerResolver(profile=profile, answers=answers)
+        job_dict = dict(job) if job is not None else {}
+        resolver = AnswerResolver(
+            profile=profile,
+            answers=answers,
+            default_account_password=self.settings.apply_default_account_password,
+            profile_name=profile_name,
+            profile_root=self.settings.tailoring_profile_root,
+            apply_anthropic_model=self.settings.apply_anthropic_model or "claude-sonnet-4-6",
+            enable_llm_fallback=True,
+            job_metadata={
+                "company": str(job_dict.get("company") or ""),
+                "title": str(job_dict.get("title") or ""),
+                "description": str(job_dict.get("description") or ""),
+            },
+        )
         tailoring_artifact = None
         stored_artifact_id = int(row["tailoring_artifact_id"] or 0)
         if stored_artifact_id:
@@ -470,10 +562,11 @@ class ApplicationService:
                     page.wait_for_load_state("networkidle", timeout=6000)
                 except Exception:
                     pass
-            if notify is not None:
-                notify(self._manual_checkpoint_message(row))
-            if wait_for_user is not None:
-                wait_for_user()
+            if str(row["blocked_reason"] or "").strip() not in {"submission_flagged", "email_verification_required"}:
+                if notify is not None:
+                    notify(self._manual_checkpoint_message(row))
+                if wait_for_user is not None:
+                    wait_for_user()
 
             run_id = self.store.create_application_run(
                 job_id=job_id,
@@ -573,6 +666,21 @@ class ApplicationService:
                     f"{question_text}{answer_clause}, leave the application on the same page after the selection, "
                     "then return here and press Enter."
                 )
+
+        if blocked_reason == "submission_flagged":
+            return (
+                "Ashby bot protection flagged the automated submission as possible spam. "
+                "The browser window is open with the application form filled. "
+                "Please review the form, click 'Submit Application' in the browser, "
+                "and then press Enter here once submitted."
+            )
+
+        if blocked_reason == "email_verification_required":
+            return (
+                "A fresh 6-digit verification code has been dispatched to your email (linero@usc.edu). "
+                "The browser window is open at the 'Confirm Your Identity' screen. "
+                "Please enter the code in the browser (or click Verify), then return here and press Enter."
+            )
 
         return (
             "Manual gate continuation opened in the browser. "
@@ -720,8 +828,20 @@ class ApplicationService:
     def _resolve_adapter(self, job, page, target_url: str):
         source = str(job["source"] or "")
         if source == "linkedin" and self._is_linkedin_url(target_url):
-            if self.linkedin_adapter.is_easy_apply_available(page):
-                return "linkedin", self.linkedin_adapter, target_url
+            for _ in range(3):
+                if self.linkedin_adapter.is_easy_apply_available(page):
+                    return "linkedin", self.linkedin_adapter, target_url
+                if self.linkedin_adapter.is_job_closed(page):
+                    raise UnsupportedApplyTargetError(
+                        source=source,
+                        target_url=target_url,
+                        current_url=str(getattr(page, "url", target_url) or target_url),
+                        blocker_reason="job_closed",
+                        details={"message": "LinkedIn job is no longer accepting applications."},
+                    )
+                wait = getattr(page, "wait_for_timeout", None)
+                if callable(wait):
+                    wait(1500)
             external_url = ""
             for _ in range(3):
                 external_url = self.linkedin_adapter.extract_external_apply_url(page)
@@ -733,12 +853,29 @@ class ApplicationService:
             if not external_url:
                 previous_target = self.store.find_latest_application_target(job_id=int(job["id"]))
                 if previous_target is not None:
-                    external_url = str(previous_target["target_url"] or "").strip()
+                    candidate = str(previous_target["target_url"] or "").strip()
+                    if not candidate.rstrip("/").lower().endswith(("/login", "/signin")):
+                        external_url = candidate
             if external_url:
-                page.goto(external_url, wait_until="domcontentloaded")
-                target_url = external_url
+                try:
+                    page.goto(external_url, wait_until="domcontentloaded")
+                    target_url = external_url
+                except Exception as exc:
+                    raise UnsupportedApplyTargetError(
+                        source=source,
+                        target_url=external_url,
+                        current_url=str(getattr(page, "url", target_url) or target_url),
+                        blocker_reason="unsupported_portal",
+                        details={"message": f"External apply link navigation failed: {exc}"},
+                    )
             else:
-                raise RuntimeError("LinkedIn job did not expose Easy Apply or a supported external apply link.")
+                raise UnsupportedApplyTargetError(
+                    source=source,
+                    target_url=target_url,
+                    current_url=str(getattr(page, "url", target_url) or target_url),
+                    blocker_reason="unsupported_portal",
+                    details={"message": "LinkedIn job did not expose Easy Apply or a supported external apply link."},
+                )
         elif source == "handshake":
             self._prepare_handshake_page(page)
             current_url = str(getattr(page, "url", target_url) or target_url)
@@ -755,18 +892,29 @@ class ApplicationService:
                 if external_url:
                     page.goto(external_url, wait_until="domcontentloaded")
                     target_url = external_url
+        elif source == "builtin" or self._is_builtin_url(target_url):
+            target_url = self._resolve_builtin_target(page, target_url, source=source)
         workday_target_url = self._page_workday_apply_url(page)
         if workday_target_url:
             page.goto(workday_target_url, wait_until="domcontentloaded")
             target_url = workday_target_url
-        greenhouse_target_url = self._page_greenhouse_apply_url(page)
-        if greenhouse_target_url:
-            page.goto(greenhouse_target_url, wait_until="domcontentloaded")
-            target_url = greenhouse_target_url
-            embedded_gh = self._page_greenhouse_apply_url(page)
-            if embedded_gh and self.greenhouse_adapter.is_greenhouse_target(embedded_gh, page=page):
-                page.goto(embedded_gh, wait_until="domcontentloaded")
-                target_url = embedded_gh
+        current_page_url = str(getattr(page, "url", target_url) or target_url)
+        parsed_page_url = urlparse(current_page_url)
+        page_host = parsed_page_url.netloc.lower()
+        is_hosted_gh = page_host.endswith("greenhouse.io") or page_host == "grnh.se"
+        if not is_hosted_gh or not self.greenhouse_adapter.is_greenhouse_target(current_page_url, page=page):
+            greenhouse_target_url = self._page_greenhouse_apply_url(page)
+            if greenhouse_target_url and self.greenhouse_adapter.is_greenhouse_target(greenhouse_target_url, page=page):
+                page.goto(greenhouse_target_url, wait_until="domcontentloaded")
+                current_page_url = str(getattr(page, "url", greenhouse_target_url) or greenhouse_target_url)
+                target_url = current_page_url
+        icims_target_url = self._page_icims_apply_url(page)
+        if icims_target_url:
+            page.goto(icims_target_url, wait_until="domcontentloaded")
+            target_url = icims_target_url
+        current_page_url = str(getattr(page, "url", target_url) or target_url)
+        if self.greenhouse_adapter.is_greenhouse_target(current_page_url, page=page):
+            return "greenhouse", self.greenhouse_adapter, current_page_url
         if self.greenhouse_adapter.is_greenhouse_target(target_url, page=page):
             return "greenhouse", self.greenhouse_adapter, target_url
         if self.ashby_adapter.is_ashby_target(target_url, page=page):
@@ -775,6 +923,9 @@ class ApplicationService:
                 page.goto(underlying_apply_url, wait_until="domcontentloaded")
                 target_url = underlying_apply_url
             return "ashby", self.ashby_adapter, target_url
+
+        if self.workday_adapter.is_workday_target(current_page_url, page=page) or self.workday_adapter.is_workday_target(target_url, page=page):
+            return "workday", self.workday_adapter, current_page_url
 
         if self.phenom_adapter.is_phenom_target(target_url, page=page):
             underlying_apply_url = self.phenom_adapter.extract_underlying_apply_url(page)
@@ -790,20 +941,20 @@ class ApplicationService:
                 if self.workday_adapter.is_workday_target(target_url, page=page):
                     return "workday", self.workday_adapter, target_url
             return "phenom", self.phenom_adapter, target_url
-        if self.icims_adapter.is_icims_target(target_url, page=page):
-            return "icims", self.icims_adapter, target_url
-        if self.workday_adapter.is_workday_target(target_url, page=page):
-            return "workday", self.workday_adapter, target_url
-        if self.handshake_adapter.is_handshake_target(target_url, page=page):
+        if self.icims_adapter.is_icims_target(current_page_url, page=page) or self.icims_adapter.is_icims_target(target_url, page=page):
+            return "icims", self.icims_adapter, current_page_url
+        if self.handshake_adapter.is_handshake_target(current_page_url, page=page) or self.handshake_adapter.is_handshake_target(target_url, page=page):
             current_url = str(getattr(page, "url", target_url) or target_url)
             return "handshake", self.handshake_adapter, current_url
-        if self.handshake_fellow_adapter.is_handshake_fellow_target(target_url, page=page):
+        if self.handshake_fellow_adapter.is_handshake_fellow_target(current_page_url, page=page) or self.handshake_fellow_adapter.is_handshake_fellow_target(target_url, page=page):
             current_url = str(getattr(page, "url", target_url) or target_url)
             return "handshake_fellow", self.handshake_fellow_adapter, current_url
-        if self.oracle_hcm_adapter.is_oracle_hcm_target(target_url, page=page):
-            return "oracle_hcm", self.oracle_hcm_adapter, target_url
-        if self.successfactors_adapter.is_successfactors_target(target_url, page=page):
-            return "successfactors", self.successfactors_adapter, target_url
+        if self.oracle_hcm_adapter.is_oracle_hcm_target(current_page_url, page=page) or self.oracle_hcm_adapter.is_oracle_hcm_target(target_url, page=page):
+            return "oracle_hcm", self.oracle_hcm_adapter, current_page_url
+        if self.successfactors_adapter.is_successfactors_target(current_page_url, page=page) or self.successfactors_adapter.is_successfactors_target(target_url, page=page):
+            return "successfactors", self.successfactors_adapter, current_page_url
+        if self.eightfold_adapter.is_eightfold_target(current_page_url, page=page) or self.eightfold_adapter.is_eightfold_target(target_url, page=page):
+            return "eightfold", self.eightfold_adapter, current_page_url
         blocker_reason, details = self._classify_unsupported_target(
 
             source=source,
@@ -855,6 +1006,8 @@ class ApplicationService:
             return "phenom"
         if source in {"successfactors", "jobs2web"}:
             return "successfactors"
+        if source == "eightfold":
+            return "eightfold"
         return "greenhouse"
 
 
@@ -866,7 +1019,12 @@ class ApplicationService:
         previous_target = self.store.find_latest_application_target(job_id=int(job["id"]))
         if previous_target is not None:
             candidate = str(previous_target["target_url"] or "").strip()
-            if candidate and candidate != target_url and not self._is_handshake_url(candidate):
+            if (
+                candidate
+                and candidate != target_url
+                and not self._is_handshake_url(candidate)
+                and not candidate.rstrip("/").lower().endswith(("/login", "/signin"))
+            ):
                 return candidate
         extractor = getattr(page, "extract_external_apply_url", None)
         if callable(extractor):
@@ -882,6 +1040,10 @@ class ApplicationService:
         candidate = page.evaluate(
             """
             ({ currentUrl }) => {
+              if (window.phApp && window.phApp.ddo && window.phApp.ddo.jobDetail && window.phApp.ddo.jobDetail.data && window.phApp.ddo.jobDetail.data.job) {
+                const phJob = window.phApp.ddo.jobDetail.data.job;
+                if (phJob.applyUrl) return phJob.applyUrl;
+              }
               const currentHost = (() => {
                 try { return new URL(currentUrl).host.toLowerCase(); } catch (error) { return ''; }
               })();
@@ -892,7 +1054,10 @@ class ApplicationService:
                 try {
                   const url = new URL(href, window.location.href);
                   if (!/^https?:$/i.test(url.protocol)) continue;
-                  if (url.host.toLowerCase() === currentHost) continue;
+                  const targetHost = url.host.toLowerCase();
+                  if (targetHost === currentHost) continue;
+                  if (currentHost.endsWith('joinhandshake.com') && (targetHost === 'joinhandshake.com' || targetHost.endsWith('.joinhandshake.com'))) continue;
+                  if (url.pathname.toLowerCase().endsWith('/login') || url.pathname.toLowerCase().endsWith('/signin')) continue;
                   return url.toString();
                 } catch (error) {
                   continue;
@@ -955,11 +1120,28 @@ class ApplicationService:
             candidate = page.evaluate(
                 """
                 () => {
+                  if (window.phApp && window.phApp.ddo && window.phApp.ddo.jobDetail && window.phApp.ddo.jobDetail.data && window.phApp.ddo.jobDetail.data.job) {
+                    const phJob = window.phApp.ddo.jobDetail.data.job;
+                    if (phJob.applyUrl) return phJob.applyUrl;
+                  }
                   const meta = document.querySelector('meta[name="search-job-apply-url"]');
                   const metaUrl = (meta && meta.content || '').trim();
                   if (metaUrl) return metaUrl;
                   const link = document.querySelector('a[data-apply-url]');
-                  return (link && (link.getAttribute('data-apply-url') || link.href) || '').trim();
+                  if (link && (link.getAttribute('data-apply-url') || link.href)) return (link.getAttribute('data-apply-url') || link.href).trim();
+                  const wdLinks = Array.from(document.querySelectorAll('a[href*="myworkdayjobs.com"], a[href*="myworkdaysite.com"]'));
+                  for (const wd of wdLinks) {
+                    const href = (wd.href || '').trim();
+                    if (!href) continue;
+                    try {
+                      const u = new URL(href);
+                      if (u.pathname.toLowerCase().endsWith('/login') || u.pathname.toLowerCase().endsWith('/signin')) continue;
+                      return href;
+                    } catch (e) {
+                      continue;
+                    }
+                  }
+                  return '';
                 }
                 """
             )
@@ -977,15 +1159,51 @@ class ApplicationService:
                 return candidate
         if not hasattr(page, "evaluate"):
             return ""
+        current_url = str(getattr(page, "url", "") or "").lower()
+        if "greenhouse.io" in current_url or "grnh.se" in current_url:
+            if any(term in current_url for term in ("/jobs/", "gh_jid=", "job_app", "/apply")):
+                return ""
+        gh_jid_match = re.search(r"gh_jid=(\d+)", current_url)
+        if gh_jid_match:
+            parsed = urlparse(current_url)
+            host_parts = parsed.netloc.split(".")
+            slug = host_parts[-2] if len(host_parts) >= 2 else host_parts[0]
+            if slug and slug != "com":
+                return f"https://job-boards.greenhouse.io/embed/job_app?for={slug}&token={gh_jid_match.group(1)}"
+        if hasattr(page, "locator"):
+            try:
+                iframe = page.locator("iframe#grnhse_iframe, iframe[src*=\"greenhouse.io\"], iframe[src*=\"grnh.se\"]").first
+                iframe.wait_for(state="attached", timeout=6000)
+                src = str(iframe.get_attribute("src") or "").strip()
+                if src:
+                    return src
+            except Exception:
+                pass
         try:
             candidate = page.evaluate(
                 """
                 () => {
-                  const iframe = document.querySelector('iframe[src*="greenhouse.io"]');
+                  const currentUrl = (window.location.href || '').toLowerCase();
+                  if (currentUrl.includes('greenhouse.io') || currentUrl.includes('grnh.se')) {
+                    if (currentUrl.includes('/jobs/') || currentUrl.includes('gh_jid=') || currentUrl.includes('job_app') || currentUrl.includes('/apply')) {
+                      return '';
+                    }
+                  }
+                  const iframe = document.querySelector('iframe#grnhse_iframe, iframe[src*="greenhouse.io"], iframe[src*="grnh.se"]');
                   if (iframe && iframe.src) return iframe.src;
-                  const ghLink = Array.from(document.querySelectorAll('a[href*="greenhouse.io"], a[href*="grnh.se"]')).find(a => a.href);
+                  const ghLink = Array.from(document.querySelectorAll('a[href*="greenhouse.io"], a[href*="grnh.se"]')).find(a => {
+                    if (!a.href) return false;
+                    const u = a.href.toLowerCase();
+                    if (u.endsWith('.pdf') || u.includes('/docs/') || u.includes('cdn.greenhouse.io')) return false;
+                    if (u.includes('privacy') || u.includes('terms') || u.includes('support')) return false;
+                    return u.includes('/jobs/') || u.includes('gh_jid=') || u.includes('/apply');
+                  });
                   if (ghLink && ghLink.href) return ghLink.href;
-                  const applyLink = Array.from(document.querySelectorAll('a[href*="/apply/"], a[href*="job_app"]')).find(a => a.href);
+                  const applyLink = Array.from(document.querySelectorAll('a[href*="/apply/"], a[href*="job_app"]')).find(a => {
+                    if (!a.href) return false;
+                    const u = a.href.toLowerCase();
+                    return !u.endsWith('.pdf') && !u.includes('/docs/');
+                  });
                   if (applyLink && applyLink.href) return applyLink.href;
                   return '';
                 }
@@ -995,12 +1213,111 @@ class ApplicationService:
             return ""
         return str(candidate or "").strip()
 
+    def _page_icims_apply_url(self, page) -> str:
+        """Resolve canonical iCIMS apply endpoint embedded or linked by career-site wrappers."""
+        extractor = getattr(page, "extract_icims_apply_url", None)
+        if callable(extractor):
+            candidate = str(extractor() or "").strip()
+            if candidate:
+                return candidate
+        if not hasattr(page, "evaluate"):
+            return ""
+        try:
+            candidate = page.evaluate(
+                """
+                () => {
+                  const iframe = document.querySelector('iframe[src*="icims.com"]');
+                  if (iframe && iframe.src) return iframe.src;
+                  const links = Array.from(document.querySelectorAll('a[href*="icims.com"]'));
+                  // Prefer explicit job application links
+                  const specific = links.find(a => /\\/jobs\\/\\d+\\//i.test(a.href) || /mode=job/i.test(a.href));
+                  if (specific && specific.href) return specific.href;
+                  const applyText = links.find(a => /apply/i.test(a.textContent || ''));
+                  if (applyText && applyText.href) return applyText.href;
+                  return '';
+                }
+                """
+            )
+        except Exception:
+            return ""
+        candidate = str(candidate or "").strip()
+        return candidate if self.icims_adapter.is_icims_target(candidate) else ""
+
+    def _first_external_popup_url(self, context, existing_pages) -> str:
+        """Return the first HTTP(S) non-Handshake URL from newly opened popup tabs."""
+        if context is None:
+            return ""
+        for popup in getattr(context, "pages", []):
+            if popup in existing_pages:
+                continue
+            popup_url = str(getattr(popup, "url", "") or "").strip()
+            if not popup_url or popup_url == "about:blank":
+                wait_load = getattr(popup, "wait_for_load_state", None)
+                if callable(wait_load):
+                    try:
+                        wait_load("domcontentloaded", timeout=3000)
+                    except Exception:
+                        pass
+                wait_ms = getattr(popup, "wait_for_timeout", None)
+                for _ in range(4):
+                    popup_url = str(getattr(popup, "url", "") or "").strip()
+                    if popup_url.startswith(("http://", "https://")) and not self._is_handshake_url(popup_url):
+                        return popup_url
+                    if callable(wait_ms):
+                        wait_ms(500)
+            popup_url = str(getattr(popup, "url", "") or "").strip()
+            if popup_url.startswith(("http://", "https://")) and not self._is_handshake_url(popup_url):
+                return popup_url
+        return ""
+
     def _discover_external_apply_url_from_click(self, page, target_url: str) -> str:
         if not hasattr(page, "locator"):
             return ""
         try:
             context = getattr(page, "context", None)
             existing_pages = list(getattr(context, "pages", [])) if context is not None else []
+            ext_button = page.locator('button[aria-label="Apply externally"]:visible, button:has-text("Apply externally"):visible').first
+            if ext_button.count() > 0:
+                try:
+                    ext_button.click()
+                    wait = getattr(page, "wait_for_timeout", None)
+                    if callable(wait):
+                        wait(1500)
+                    popup_url = self._first_external_popup_url(context, existing_pages)
+                    if popup_url:
+                        return popup_url
+                    current_after_ext = str(getattr(page, "url", "") or "").strip()
+                    if current_after_ext.startswith(("http://", "https://")) and current_after_ext != target_url and not self._is_handshake_url(current_after_ext):
+                        return current_after_ext
+                    step2 = page.locator(
+                        'button:has-text("Step 2: External Application"):visible, '
+                        'a:has-text("Step 2: External Application"):visible, '
+                        'a:has-text("External Application"):visible, '
+                        'button:has-text("External Application"):visible, '
+                        'a:has-text("Continue to external"):visible'
+                    ).first
+                    if step2.count() > 0:
+                        step2_href = ""
+                        get_attr = getattr(step2, "get_attribute", None)
+                        if callable(get_attr):
+                            try:
+                                step2_href = str(get_attr("href") or "").strip()
+                            except Exception:
+                                step2_href = ""
+                        step2.click()
+                        if callable(wait):
+                            wait(3000)
+                        popup_url = self._first_external_popup_url(context, existing_pages)
+                        if popup_url:
+                            return popup_url
+                        current_url = str(getattr(page, "url", "") or "").strip()
+                        if current_url.startswith(("http://", "https://")) and current_url != target_url and not self._is_handshake_url(current_url):
+                            return current_url
+                        if step2_href.startswith(("http://", "https://")) and not self._is_handshake_url(step2_href):
+                            return step2_href
+                except Exception:
+                    pass
+
             selectors = [
                 ('button', 'Apply'),
                 ('button', 'Apply now'),
@@ -1019,15 +1336,11 @@ class ApplicationService:
                     if callable(wait):
                         wait(2000)
                     current_url = str(getattr(page, "url", "") or "").strip()
-                    if current_url and current_url != target_url and not self._is_handshake_url(current_url):
+                    if current_url.startswith(("http://", "https://")) and current_url != target_url and not self._is_handshake_url(current_url):
                         return current_url
-                    if context is not None:
-                        for popup in getattr(context, "pages", []):
-                            if popup in existing_pages:
-                                continue
-                            popup_url = str(getattr(popup, "url", "") or "").strip()
-                            if popup_url and not self._is_handshake_url(popup_url):
-                                return popup_url
+                    popup_url = self._first_external_popup_url(context, existing_pages)
+                    if popup_url:
+                        return popup_url
                 except Exception:
                     continue
         except Exception:
@@ -1037,6 +1350,107 @@ class ApplicationService:
     def _is_handshake_url(self, url: str) -> bool:
         parsed = urlparse(url.strip())
         return "joinhandshake.com" in parsed.netloc.lower()
+
+    def _is_builtin_url(self, url: str) -> bool:
+        parsed = urlparse(url.strip())
+        host = parsed.netloc.lower()
+        return host == "builtin.com" or host.endswith(".builtin.com")
+
+    def _resolve_builtin_target(self, page, target_url: str, *, source: str) -> str:
+        """Resolve Built In ApplyRedirect links or fail fast on removed/Easy Apply login-walled postings."""
+        current_url = str(getattr(page, "url", target_url) or target_url)
+        extractor = getattr(page, "extract_builtin_apply_url", None)
+        if callable(extractor):
+            extracted = str(extractor() or "").strip()
+            if extracted:
+                resolved = urljoin(current_url, extracted)
+                page.goto(resolved, wait_until="domcontentloaded")
+                return str(getattr(page, "url", resolved) or resolved)
+
+        html = ""
+        content_fn = getattr(page, "content", None)
+        if callable(content_fn):
+            try:
+                html = str(content_fn() or "")
+            except Exception:
+                html = ""
+        lower_html = html.lower()
+
+        if any(
+            phrase in lower_html
+            for phrase in (
+                "sorry, this job was removed",
+                "this job is no longer available",
+                "this job has been removed",
+                "no longer accepting applications",
+            )
+        ):
+            raise UnsupportedApplyTargetError(
+                source=source,
+                target_url=target_url,
+                current_url=current_url,
+                blocker_reason="job_closed",
+                details={"message": "Built In job posting is closed or removed."},
+            )
+
+        apply_href = ""
+        evaluate_fn = getattr(page, "evaluate", None)
+        if callable(evaluate_fn):
+            try:
+                apply_href = str(
+                    evaluate_fn(
+                        """() => {
+                            const link = document.querySelector('a[href*="handler=ApplyRedirect"], a[aria-label="Apply to job"][href]');
+                            return link ? (link.getAttribute('href') || link.href || '') : '';
+                        }"""
+                    )
+                    or ""
+                ).strip()
+            except Exception:
+                apply_href = ""
+
+        if not apply_href and html:
+            redirect_match = re.search(r'href=["\']([^"\']*handler=ApplyRedirect[^"\']*)["\']', html, re.IGNORECASE)
+            if redirect_match:
+                apply_href = redirect_match.group(1)
+            else:
+                json_match = re.search(r'"applyUrl"\s*:\s*"([^"]+)"', html)
+                if json_match:
+                    candidate = json_match.group(1).replace("\\u002F", "/").replace("\\/", "/")
+                    if "handler=ApplyRedirect" in candidate or candidate.startswith("http"):
+                        apply_href = candidate
+
+        if apply_href:
+            apply_href = apply_href.replace("&amp;", "&").strip()
+            if "/auth/login" not in apply_href.lower():
+                resolved_url = urljoin(current_url, apply_href)
+                try:
+                    page.goto(resolved_url, wait_until="domcontentloaded")
+                    return str(getattr(page, "url", resolved_url) or resolved_url)
+                except Exception as exc:
+                    raise UnsupportedApplyTargetError(
+                        source=source,
+                        target_url=resolved_url,
+                        current_url=str(getattr(page, "url", resolved_url) or resolved_url),
+                        blocker_reason="unsupported_portal",
+                        details={"message": f"Built In apply redirect navigation failed: {exc}"},
+                    )
+
+        if (
+            "force-login-before-apply" in lower_html
+            or "/auth/login?destination=" in lower_html
+            or "log in to easy apply" in lower_html
+            or '"iseasyapply":true' in lower_html
+        ):
+            raise UnsupportedApplyTargetError(
+                source=source,
+                target_url=target_url,
+                current_url=current_url,
+                blocker_reason="login_wall",
+                details={"message": "Built In Easy Apply requires authenticated login."},
+            )
+
+        return current_url
 
     def _classify_unsupported_target(self, *, source: str, target_url: str, current_url: str) -> tuple[str, dict[str, object]]:
         parsed_target = urlparse(target_url.strip())
@@ -1079,6 +1493,8 @@ class ApplicationService:
             return self.oracle_hcm_adapter
         if adapter_name == "successfactors":
             return self.successfactors_adapter
+        if adapter_name == "eightfold":
+            return self.eightfold_adapter
         raise RuntimeError(f"Unsupported adapter name: {adapter_name}")
 
 

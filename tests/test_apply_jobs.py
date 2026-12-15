@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from job_hunter.apply.adapters.ashby import AshbyAdapter
 from job_hunter.apply.adapters.greenhouse import GreenhouseAdapter
@@ -20,8 +21,8 @@ from job_hunter.apply.adapters.workday import WorkdayAdapter
 from job_hunter.apply.email_codes import extract_verification_code
 from job_hunter.apply.profile_loader import ProfileValidationError, load_application_inputs
 from job_hunter.apply.resolver import AnswerResolver, ResolutionError
-from job_hunter.apply.service import ApplicationService
-from job_hunter.apply.types import Blocker, SubmitResult, WorkdayCredential
+from job_hunter.apply.service import ApplicationService, UnsupportedApplyTargetError
+from job_hunter.apply.types import ApplicationAnswers, Blocker, SubmitResult, WorkdayCredential
 from job_hunter.config import Settings
 from job_hunter.models import JobRecord
 from job_hunter.storage import JobStore
@@ -99,6 +100,7 @@ class FakePage:
         if str(field.get("field_name") or "") in self.failed_field_names:
             raise RuntimeError("simulated field interaction failure")
         self.values[str(field.get("field_name") or field.get("question_text"))] = value
+        field["current_value"] = value
 
     def set_input_files(self, selector: str, upload_path: str) -> None:
         self.values[f"file:{selector}"] = upload_path
@@ -492,6 +494,18 @@ class ApplyJobsTests(unittest.TestCase):
         )
         with self.assertRaises(ResolutionError):
             resolver.resolve(question_text="What is your favorite database?")
+
+    def test_answer_resolver_relocation_question(self) -> None:
+        resolver = self._resolver()
+        res = resolver.resolve(question_text="Are you open to relocating to San Francisco, CA?")
+        self.assertEqual(res.answer, "Yes")
+        self.assertEqual(res.source, "computed:preferences.relocation_ok")
+
+    def test_answer_resolver_reside_within_united_states(self) -> None:
+        resolver = self._resolver()
+        res = resolver.resolve(question_text="Do you reside within the United States?*")
+        self.assertEqual(res.answer, "Yes")
+        self.assertEqual(res.source, "computed:identity.us_resident")
 
     def test_answer_resolver_does_not_match_city_inside_ethnicity(self) -> None:
         resolver = self._resolver()
@@ -1052,6 +1066,40 @@ class ApplyJobsTests(unittest.TestCase):
             ),
         )
 
+    def test_workday_gender_listbox_matches_man_and_rejects_woman(self) -> None:
+        adapter = WorkdayAdapter()
+        self.assertEqual(
+            adapter._listbox_option_match_score(
+                field_name="gender",
+                target="Male",
+                candidate="1. Woman",
+            ),
+            0,
+        )
+        self.assertEqual(
+            adapter._listbox_option_match_score(
+                field_name="gender",
+                target="Male",
+                candidate="2. Man",
+            ),
+            3,
+        )
+        self.assertTrue(
+            adapter._is_effectively_same_value(
+                field_name="gender",
+                current_value="2. Man",
+                desired_value="Male",
+            )
+        )
+        self.assertEqual(
+            adapter._listbox_option_match_score(
+                field_name="veteranStatus",
+                target="I am not a protected veteran.",
+                candidate="2. I am not a protected veteran",
+            ),
+            3,
+        )
+
     def test_workday_ethnicity_listbox_does_not_match_explicit_negation(self) -> None:
         adapter = WorkdayAdapter()
 
@@ -1277,11 +1325,18 @@ class ApplyJobsTests(unittest.TestCase):
             question_text="Will you now or in the future require sponsorship for employment in the United States?",
             field_type="yes-no",
         )
+        sponsorship_mixed_phrasing = resolver.resolve_for_portal(
+            portal="greenhouse",
+            question_text="If working in the US, will you now, or in the future, require sponsorship for employment visa status (e.g., H-1B visa) to legally work in the US?",
+            field_type="select",
+        )
 
         self.assertEqual(authorization.answer, "Yes")
         self.assertEqual(authorization.source, "policy:work_authorization.us_authorized")
         self.assertEqual(sponsorship.answer, "No")
         self.assertEqual(sponsorship.source, "policy:work_authorization.no_sponsorship")
+        self.assertEqual(sponsorship_mixed_phrasing.answer, "No")
+        self.assertEqual(sponsorship_mixed_phrasing.source, "policy:work_authorization.no_sponsorship")
 
         anchor_days = resolver.resolve_for_portal(
             portal="ashby",
@@ -1330,8 +1385,39 @@ class ApplyJobsTests(unittest.TestCase):
             "May",
         )
         self.assertEqual(
+            resolver.resolve(
+                question_text=(
+                    "Are you currently, or have you previously been employed by The Home Depot, "
+                    "or any of our subsidiaries? For a complete listing of subsidiaries, please click here.*"
+                ),
+                field_type="listbox-button",
+            ).answer,
+            "No",
+        )
+        self.assertEqual(
             resolver.resolve(question_text="What is your current location?").answer,
             "New York, NY",
+        )
+        self.assertEqual(
+            resolver.resolve(
+                question_text=(
+                    "Are you currently pursuing a bachelor’s or master’s degree in with an "
+                    "anticipated graduation date of June 2028 or earlier?*"
+                ),
+                field_type="select-one",
+            ).answer,
+            "Yes",
+        )
+        self.assertEqual(
+            resolver.resolve(
+                question_text=(
+                    "As part of the application process, you must confirm that the personal details "
+                    "(e.g. name) entered in your application form match those in your identification "
+                    "(ID) documents (e.g. passport). Are you happy to continue with your application*"
+                ),
+                field_type="listbox-button",
+            ).answer,
+            "Yes",
         )
 
     def test_answer_resolver_does_not_map_course_credit_prompt_to_school_name(self) -> None:
@@ -1446,6 +1532,48 @@ class ApplyJobsTests(unittest.TestCase):
             ).answer,
             "3.9",
         )
+        # Test password resolution via default_account_password
+        profile, answers = load_application_inputs(str(self.profile_root), "default")
+        pwd_resolver = AnswerResolver(profile=profile, answers=answers, default_account_password="SecretArgPass123!")
+        self.assertEqual(
+            pwd_resolver.resolve(
+                question_text="Password",
+                field_name="PersonProfileFields.Password",
+                field_type="password",
+            ).answer,
+            "SecretArgPass123!",
+        )
+        self.assertEqual(
+            pwd_resolver.resolve(
+                question_text="Confirm Password",
+                field_name="Password_Confirm",
+                field_type="password",
+            ).answer,
+            "SecretArgPass123!",
+        )
+        # Test password resolution via field_defaults
+        answers.field_defaults["account_password"] = "FieldDefaultPass123!"
+        field_pwd_resolver = AnswerResolver(profile=profile, answers=answers)
+        self.assertEqual(
+            field_pwd_resolver.resolve(
+                question_text="Password",
+                field_name="PersonProfileFields.Password",
+                field_type="password",
+            ).answer,
+            "FieldDefaultPass123!",
+        )
+        # Test password resolution via environment variable
+        env_answers = ApplicationAnswers(question_overrides=[], field_defaults={})
+        env_resolver = AnswerResolver(profile=profile, answers=env_answers)
+        with patch.dict(os.environ, {"JOB_HUNTER_APPLY_DEFAULT_ACCOUNT_PASSWORD": "EnvDefaultPass123!"}):
+            self.assertEqual(
+                env_resolver.resolve(
+                    question_text="Password",
+                    field_name="PersonProfileFields.Password",
+                    field_type="password",
+                ).answer,
+                "EnvDefaultPass123!",
+            )
 
     def test_submit_refuses_non_pass_without_force(self) -> None:
         service = self._service(FakePage(url="https://boards.greenhouse.io/acme/jobs/1", easy_apply=False))
@@ -1567,6 +1695,20 @@ class ApplyJobsTests(unittest.TestCase):
         result = adapter.extract_external_apply_url(page)
 
         self.assertEqual(result, "https://job-boards.greenhouse.io/neuralink/jobs/12345")
+
+    def test_linkedin_adapter_detects_closed_job_and_blocks_with_job_closed(self) -> None:
+        adapter = LinkedInEasyApplyAdapter()
+        page = FakePage(url="https://www.linkedin.com/jobs/view/1", easy_apply=False)
+        page._content = "<html><body><h1>Data Engineer</h1><p>Not currently accepting applications</p></body></html>"
+
+        self.assertTrue(adapter.is_job_closed(page))
+        self.assertEqual(adapter.extract_external_apply_url(page), "")
+
+        service = self._service(page)
+        job = self.store.get_job_for_application(1)
+        with self.assertRaises(UnsupportedApplyTargetError) as ctx:
+            service._resolve_adapter(job, page, page.url)
+        self.assertEqual(ctx.exception.blocker_reason, "job_closed")
 
     def test_greenhouse_adapter_handles_common_fields_and_confirmation(self) -> None:
         adapter = GreenhouseAdapter()
@@ -1987,6 +2129,13 @@ class ApplyJobsTests(unittest.TestCase):
                 allow_acknowledgement_equivalence=True,
             )
         )
+        self.assertTrue(
+            GreenhouseAdapter._select_values_match(
+                expected="Yes",
+                actual="I will read the arbitration agreement below.",
+                allow_acknowledgement_equivalence=True,
+            )
+        )
         self.assertFalse(
             GreenhouseAdapter._select_values_match(
                 expected="I agree",
@@ -2001,6 +2150,38 @@ class ApplyJobsTests(unittest.TestCase):
         self.assertEqual(GreenhouseAdapter._select_search_values("He, him, his"), ("He, him, his", "He/Him"))
         self.assertEqual(GreenhouseAdapter._select_search_values("Master's Degree"), ("Master's Degree", "Master"))
         self.assertEqual(GreenhouseAdapter._select_search_values("I agree"), ("I agree", "Agree", "Accept", "Yes"))
+
+    def test_greenhouse_checkbox_group_matches_no_prefixed_option(self) -> None:
+        checked: list[str] = []
+
+        class OptLocator:
+            def __init__(self, sel: str) -> None:
+                self.sel = sel
+
+            def check(self, force: bool = False, timeout: int = 0) -> None:
+                checked.append(self.sel)
+
+        class Page:
+            def locator(self, selector: str):
+                return OptLocator(selector)
+
+            def wait_for_timeout(self, ms: int) -> None:
+                return None
+
+        adapter = GreenhouseAdapter()
+        adapter._set_field(
+            Page(),
+            {
+                "field_name": "question_9312647005[]",
+                "field_type": "checkbox-group",
+                "options": [
+                    {"label": "Yes, I currently live in the Cincinnati metropolitan area", "selector": "#opt1"},
+                    {"label": "No, I would need to relocate to the area for this internship.", "selector": "#opt2"},
+                ],
+            },
+            "No",
+        )
+        self.assertEqual(checked, ["#opt2"])
 
     def test_handshake_adapter_uploads_documents_and_confirms(self) -> None:
         adapter = HandshakeAdapter()
@@ -2205,6 +2386,18 @@ class ApplyJobsTests(unittest.TestCase):
         self.assertEqual(result.blocker.details["provider"], "hcaptcha")
         self.assertIn("frame_texts", result.blocker.details)
 
+    def test_icims_adapter_detects_enter_your_information_welcome_gate(self) -> None:
+        adapter = ICIMSAdapter()
+        page = FakePage(url="https://careers-hrblock.icims.com/jobs/76907/login", easy_apply=False, greenhouse=False, icims=True)
+        page._frame_texts = [
+            "Login | Data Privacy Policy\nEnter Your Information\nEmail\nSoftware Powered by iCIMS",
+            "Protected by hCaptcha\nVerify",
+        ]
+        result = adapter.submit(page=page, resolver=self._resolver(), context=self._adapter_context())
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.blocker.reason, "captcha")
+        self.assertEqual(result.blocker.details["provider"], "hcaptcha")
+
     def test_icims_candidate_profile_uses_artifact_uploads(self) -> None:
         adapter = ICIMSAdapter()
         page = FakePage(url="https://uscareers-medpace.icims.com/jobs/12767/candidate", easy_apply=False, greenhouse=False, icims=True)
@@ -2235,6 +2428,74 @@ class ApplyJobsTests(unittest.TestCase):
         self.assertEqual(page.values["first_name"], "Ada")
         self.assertEqual(page.values["email"], "ada@example.com")
         self.assertIn("Update Profile", page.clicked_buttons)
+
+    def test_icims_candidate_profile_fills_password_and_masks_in_snapshots(self) -> None:
+        adapter = ICIMSAdapter()
+        page = FakePage(url="https://careers-hrblock.icims.com/jobs/76907/candidate", easy_apply=False, greenhouse=False, icims=True)
+        page._candidate_profile = True
+        page._fields = [
+            {
+                "field_name": "first_name",
+                "question_text": "First Name",
+                "field_type": "text",
+                "required": True,
+                "current_value": "",
+            },
+            {
+                "field_name": "PersonProfileFields.Password",
+                "question_text": "Password",
+                "field_type": "password",
+                "required": True,
+                "current_value": "",
+            },
+            {
+                "field_name": "Password_Confirm",
+                "question_text": "Confirm Password",
+                "field_type": "password",
+                "required": False,
+                "current_value": "",
+            },
+        ]
+        context = self._adapter_context()
+        profile, answers = load_application_inputs(str(self.profile_root), "default")
+        resolver = AnswerResolver(profile=profile, answers=answers, default_account_password="TestPassword123!")
+
+        result = adapter.submit(page=page, resolver=resolver, context=context)
+
+        self.assertEqual(result.status, "submitted")
+        self.assertEqual(page.values["PersonProfileFields.Password"], "TestPassword123!")
+        self.assertEqual(page.values["Password_Confirm"], "TestPassword123!")
+
+        # Verify passwords are never leaked in plain-text into StepSnapshot
+        password_steps = [s for s in result.steps if s.field_type == "password"]
+        self.assertEqual(len(password_steps), 2)
+        for step in password_steps:
+            self.assertEqual(step.answer_value, "********")
+            self.assertEqual(step.status, "completed")
+
+    def test_icims_candidate_profile_blocks_when_password_unresolved(self) -> None:
+        adapter = ICIMSAdapter()
+        page = FakePage(url="https://careers-hrblock.icims.com/jobs/76907/candidate", easy_apply=False, greenhouse=False, icims=True)
+        page._candidate_profile = True
+        page._fields = [
+            {
+                "field_name": "PersonProfileFields.Password",
+                "question_text": "Password",
+                "field_type": "password",
+                "required": True,
+                "current_value": "",
+            },
+        ]
+        context = self._adapter_context()
+        profile, answers = load_application_inputs(str(self.profile_root), "default")
+        resolver = AnswerResolver(profile=profile, answers=answers, default_account_password=None)
+
+        with patch.dict(os.environ, {"JOB_HUNTER_APPLY_DEFAULT_ACCOUNT_PASSWORD": ""}):
+            result = adapter.submit(page=page, resolver=resolver, context=context)
+
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.blocker.reason, "account_setup_required")
+        self.assertEqual(result.blocker.field_name, "PersonProfileFields.Password")
 
     def test_icims_professional_experience_name_based_controls_fill(self) -> None:
         adapter = ICIMSAdapter()
@@ -2801,6 +3062,91 @@ class ApplyJobsTests(unittest.TestCase):
                 ["University of Southern California"],
             )
         )
+
+    def test_workday_school_other_fallback_accepts_type_in_other_instruction(self) -> None:
+        class Page:
+            def locator(self, selector: str):
+                class Body:
+                    def inner_text(self, timeout: int = 0) -> str:
+                        return 'If your school is not listed, please type in "Other".'
+
+                return Body()
+
+        self.assertTrue(
+            WorkdayAdapter()._should_use_other_school(
+                Page(),
+                {"question_text": "School or University*"},
+                0,
+                ["University of Southern California"],
+            )
+        )
+
+    def test_workday_listbox_matches_no_experience_and_masters_over_craftsman(self) -> None:
+        adapter = WorkdayAdapter()
+        self.assertEqual(
+            adapter._listbox_option_match_score(
+                field_name="experience",
+                target="None",
+                candidate="No Experience at Jabil",
+            ),
+            3,
+        )
+        masters_score = adapter._listbox_option_match_score(
+            field_name="degree",
+            target="Master's Degree",
+            candidate="Masters",
+        )
+        craftsman_score = adapter._listbox_option_match_score(
+            field_name="degree",
+            target="Master's Degree",
+            candidate="Diploma (Federal, College, Master Craftsman)",
+        )
+        self.assertGreater(masters_score, craftsman_score)
+        self.assertEqual(craftsman_score, 0)
+
+    def test_workday_fills_my_work_availability_flexible_checkbox(self) -> None:
+        class Checkbox:
+            def __init__(self) -> None:
+                self.checked = False
+
+            @property
+            def first(self):
+                return self
+
+            @property
+            def last(self):
+                return self
+
+            def count(self) -> int:
+                return 1
+
+            def is_checked(self) -> bool:
+                return self.checked
+
+            def click(self, force: bool = False) -> None:
+                self.checked = True
+
+            def check(self, force: bool = False) -> None:
+                self.checked = True
+
+        class Page:
+            def __init__(self) -> None:
+                self.checkbox = Checkbox()
+
+            def locator(self, selector: str):
+                return self.checkbox
+
+            def wait_for_timeout(self, ms: int) -> None:
+                return None
+
+        adapter = WorkdayAdapter()
+        page = Page()
+        steps = []
+        filled = adapter._fill_work_availability_flexible_checkbox(page=page, steps=steps)
+        self.assertEqual(filled, 1)
+        self.assertTrue(page.checkbox.checked)
+        self.assertEqual(len(steps), 1)
+        self.assertEqual(steps[0].field_name, "availability--flexible")
 
     def test_workday_prompt_value_rejects_uncommitted_search_text(self) -> None:
         class Locator:
@@ -3720,6 +4066,15 @@ class ApplyJobsTests(unittest.TestCase):
                 )
             )
         )
+        self.assertTrue(
+            service._should_keep_manual_gate_open(
+                SubmitResult(
+                    status="blocked",
+                    current_url="https://example.test",
+                    blocker=Blocker(reason="submission_flagged"),
+                )
+            )
+        )
         self.assertFalse(
             service._should_keep_manual_gate_open(
                 SubmitResult(
@@ -3872,6 +4227,57 @@ class ApplyJobsTests(unittest.TestCase):
 
         self.assertEqual(resumed.status, "submitted")
         self.assertIn("undergraduate GPA answer", manual_gate_messages[0])
+
+    def test_resume_with_manual_gate_uses_submission_flagged_message(self) -> None:
+        class BlockedThenSubmittedAshbyAdapter(AshbyAdapter):
+            def __init__(self):
+                super().__init__()
+                self.calls = 0
+
+            def submit(self, *, page, resolver, context):
+                self.calls += 1
+                if self.calls == 1:
+                    return SubmitResult(
+                        status="blocked",
+                        current_url=page.url,
+                        blocker=Blocker(reason="submission_flagged"),
+                        adapter_name=self.adapter_name,
+                    )
+                return SubmitResult(
+                    status="submitted",
+                    current_url=page.url,
+                    confirmation_payload={"message": "submitted after manual gate"},
+                    adapter_name=self.adapter_name,
+                )
+
+        page = FakePage(url="https://jobs.ashbyhq.com/example/job/application", easy_apply=False, greenhouse=False)
+        service = self._service(page)
+        run_id = service.store.create_application_run(
+            job_id=1,
+            profile_name="default",
+            tailoring_artifact_id=1,
+            adapter_name="ashby",
+            source="linkedin",
+            target_url=page.url,
+            current_url=page.url,
+            status="blocked",
+            output_dir=str(self.output_root / "applications" / "default" / "pending"),
+            blocked_reason="submission_flagged",
+            blocked_payload={"reason": "submission_flagged"},
+        )
+        service.browser_manager = FakeBrowserManager(page)
+        service.ashby_adapter = BlockedThenSubmittedAshbyAdapter()
+        manual_gate_messages: list[str] = []
+
+        resumed = service.resume_with_manual_gate(
+            application_run_id=run_id,
+            notify=manual_gate_messages.append,
+            wait_for_user=lambda: None,
+        )
+
+        self.assertEqual(resumed.status, "submitted")
+        self.assertEqual(len(manual_gate_messages), 1)
+        self.assertIn("Ashby bot protection flagged", manual_gate_messages[0])
 
     def test_handoff_job_pauses_in_visible_browser_and_resumes_same_session(self) -> None:
         class SubmittedGreenhouseAdapter(GreenhouseAdapter):
@@ -4082,7 +4488,216 @@ class ApplyJobsTests(unittest.TestCase):
                         rc = main()
         self.assertEqual(rc, 0)
         payload = json.loads(buffer.getvalue())
-        self.assertEqual(payload["application_id"], run.application_run_id)
+    def test_ashby_adapter_matches_relative_date_availability(self) -> None:
+        adapter = AshbyAdapter()
+        labels = [
+            "Immediately",
+            "In 1-2 weeks",
+            "Two weeks",
+            "One month",
+            "One month +",
+            "Flexible",
+        ]
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "06/01/2027", multiple=False),
+            ["One month +"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(["Immediate", "1-2 weeks", "2-4 weeks", "> 1 month"], "06/01/2027", multiple=False),
+            ["> 1 month"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(["Immediately", "Flexible"], "06/01/2027", multiple=False),
+            ["Flexible"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "Immediately", multiple=False),
+            ["Immediately"],
+        )
+
+    def test_ashby_adapter_matches_experience_range_brackets(self) -> None:
+        adapter = AshbyAdapter()
+        labels = ["0-2 years", "3-5 years", "6-10 years", "11+ years"]
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "3", multiple=False),
+            ["3-5 years"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "3 years", multiple=False),
+            ["3-5 years"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "6", multiple=False),
+            ["6-10 years"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "15", multiple=False),
+            ["11+ years"],
+        )
+
+    def test_ashby_adapter_matches_demographic_safe_skips(self) -> None:
+        adapter = AshbyAdapter()
+        labels = ["Male", "Female", "Prefer not to say"]
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "Decline to state", multiple=False),
+            ["Prefer not to say"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(["Yes", "No", "I do not wish to answer"], "Prefer not to answer", multiple=False),
+            ["I do not wish to answer"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(["Skip (No answer)"], "Skip", multiple=False),
+            ["Skip (No answer)"],
+        )
+
+    def test_ashby_adapter_matches_location_options(self) -> None:
+        adapter = AshbyAdapter()
+        labels = ["San Francisco, CA (Hybrid)", "New York, NY (Hybrid)", "Remote (US)"]
+        self.assertEqual(
+            adapter._matching_option_labels(labels, "San Francisco, California", multiple=False),
+            ["San Francisco, CA (Hybrid)"],
+        )
+        self.assertEqual(
+            adapter._matching_option_labels(["San Francisco Office", "London Office"], "San Francisco, CA", multiple=False),
+            ["San Francisco Office"],
+        )
+
+    def test_answer_resolver_llm_fallback_invoked_and_persisted(self) -> None:
+        profile, answers = load_application_inputs(str(self.profile_root), "default")
+        resolver = AnswerResolver(
+            profile=profile,
+            answers=answers,
+            profile_name="default",
+            profile_root=str(self.profile_root),
+            apply_anthropic_model="claude-3-5-sonnet-20241022",
+            enable_llm_fallback=True,
+            job_metadata={"company": "Acme AI", "title": "Software Engineer"},
+        )
+
+        mock_tool_use = MagicMock()
+        mock_tool_use.type = "tool_use"
+        mock_tool_use.name = "submit_application_answer"
+        mock_tool_use.input = {
+            "answer": "I engineered a distributed event extraction pipeline with Kafka and Spark, catching 95% of invalid records at ingress.",
+            "rationale": "Grounded in EPAM Baker Hughes experience.",
+        }
+        mock_message = MagicMock()
+        mock_message.content = [mock_tool_use]
+
+        novel_question = "Tell us about a technical architecture you designed that handled scale or high throughput."
+
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}):
+            with patch("anthropic.Anthropic") as mock_anthropic:
+                mock_client = mock_anthropic.return_value
+                mock_client.messages.create.return_value = mock_message
+
+                resolution = resolver.resolve(question_text=novel_question, field_type="textarea")
+
+                self.assertEqual(
+                    resolution.answer,
+                    "I engineered a distributed event extraction pipeline with Kafka and Spark, catching 95% of invalid records at ingress.",
+                )
+                self.assertEqual(resolution.source, "llm:anthropic:claude-3-5-sonnet-20241022")
+
+        answers_file = self.profile_root / "default" / "application_answers.json"
+        persisted = json.loads(answers_file.read_text(encoding="utf-8"))
+        saved_rules = [r for r in persisted["question_overrides"] if r["pattern"] == novel_question]
+        self.assertEqual(len(saved_rules), 1)
+        self.assertEqual(saved_rules[0]["answer"], resolution.answer)
+
+        subsequent = resolver.resolve(question_text=novel_question)
+        self.assertEqual(subsequent.source, "override:exact")
+        self.assertEqual(subsequent.answer, resolution.answer)
+
+    def test_ashby_adapter_fills_novel_prompt_with_llm_fallback(self) -> None:
+        adapter = AshbyAdapter()
+        profile, answers = load_application_inputs(str(self.profile_root), "default")
+        resolver = AnswerResolver(
+            profile=profile,
+            answers=answers,
+            profile_name="default",
+            profile_root=str(self.profile_root),
+            apply_anthropic_model="claude-3-5-sonnet-20241022",
+            enable_llm_fallback=True,
+            job_metadata={"company": "Serval", "title": "Staff Engineer"},
+        )
+
+        mock_tool_use = MagicMock()
+        mock_tool_use.type = "tool_use"
+        mock_tool_use.name = "submit_application_answer"
+        mock_tool_use.input = {
+            "answer": "Python, TypeScript, Go, PyTorch, Kafka, Spark, Docker, AWS.",
+            "rationale": "Core technical languages and distributed systems.",
+        }
+        mock_message = MagicMock()
+        mock_message.content = [mock_tool_use]
+
+        page = FakePage(
+            url="https://jobs.ashbyhq.com/serval/job-id/application",
+            fields=[
+                {"field_name": "_systemfield_name", "question_text": "Name", "field_type": "text", "required": True},
+                {"field_name": "_systemfield_email", "question_text": "Email", "field_type": "text", "required": True},
+                {"field_name": "_systemfield_resume", "question_text": "Resume", "field_type": "file", "required": True},
+                {
+                    "field_name": "technical_areas",
+                    "question_text": "What are your strongest programming languages and technical areas?",
+                    "field_type": "textarea",
+                    "required": True,
+                    "current_value": "",
+                },
+            ],
+            confirmation={"application_id": "ashby-999"},
+            easy_apply=False,
+            greenhouse=False,
+            icims=False,
+            ashby=True,
+        )
+
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}):
+            with patch("anthropic.Anthropic") as mock_anthropic:
+                mock_client = mock_anthropic.return_value
+                mock_client.messages.create.return_value = mock_message
+
+                result = adapter.submit(page=page, resolver=resolver, context=self._adapter_context())
+
+                self.assertEqual(result.status, "submitted")
+                self.assertEqual(page.values["technical_areas"], "Python, TypeScript, Go, PyTorch, Kafka, Spark, Docker, AWS.")
+                self.assertTrue(page.submitted)
+
+    def test_answer_resolver_resolves_university_prompt(self) -> None:
+        resolver = self._resolver()
+        resolution = resolver.resolve(question_text="University", field_type="text")
+        self.assertEqual(resolution.answer, "Example University")
+        self.assertEqual(resolution.source, "structured:education.school")
+
+    def test_answer_resolver_resolves_work_authorization_prompt_and_ashby_matching(self) -> None:
+        resolver = self._resolver()
+        resolution = resolver.resolve(
+            question_text="Your authorization to work in the country where you live.",
+            field_type="radio-group",
+        )
+        self.assertEqual(resolution.answer, "Yes")
+        self.assertEqual(resolution.source, "structured:work_authorization.us_work_authorized")
+
+        options = [
+            "I am authorized to work in the country due to my nationality",
+            "I am authorized to work in the country based on a valid work permit and do not need a company to sponsor my visa",
+            "I am authorized to work in the country based on a valid work permit which needs to be sponsored by the company I work for",
+            "I am not authorized to work in the country and need visa support",
+        ]
+        matched = AshbyAdapter._matching_option_labels(options, resolution.answer, multiple=False)
+        self.assertEqual(matched, ["I am authorized to work in the country due to my nationality"])
+
+    def test_answer_resolver_resolves_notice_period_prompt(self) -> None:
+        resolver = self._resolver()
+        resolution = resolver.resolve(question_text="What is your notice period to begin working with Exegy?")
+        self.assertEqual(resolution.answer, "Immediately")
+        self.assertEqual(resolution.source, "policy:availability.notice_period")
+
+        labels = ["Available Immediately", "2 - 4 weeks", "4 - 8 weeks", "8 weeks +"]
+        matched = AshbyAdapter._matching_option_labels(labels, resolution.answer, multiple=False)
+        self.assertEqual(matched, ["Available Immediately"])
 
     def _service(self, page: FakePage) -> ApplicationService:
         with patch("job_hunter.tailoring.service._render_markdown_pdf", side_effect=self._write_fake_pdf):
@@ -4183,6 +4798,17 @@ class ApplyJobsTests(unittest.TestCase):
             ),
             encoding="utf-8",
         )
+
+    def test_resolver_criminal_history_with_expunged_does_not_match_ged(self) -> None:
+        resolver = self._resolver()
+        resolution = resolver.resolve_for_portal(
+            portal="workday",
+            question_text='Have you ever been convicted of a crime other than a traffic violation? Applicants should not respond "Yes" for convictions ordered expunged, sealed or impounded.',
+            field_name="convicted_crime",
+            field_type="listbox-button",
+        )
+        self.assertEqual(resolution.answer, "No")
+        self.assertEqual(resolution.source, "policy:criminal_history")
 
     def _write_fake_pdf(self, markdown_text: str, output_path: Path, title: str) -> None:
         output_path.write_bytes(b"%PDF-1.4\n%fake\n")

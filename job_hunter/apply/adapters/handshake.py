@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from urllib.parse import urlparse
 
 from job_hunter.apply.types import Blocker, StepSnapshot, SubmitResult
@@ -33,6 +34,12 @@ class HandshakeAdapter:
         parsed = urlparse(url.strip())
         host = parsed.netloc.lower()
         path = parsed.path.lower()
+        if page is not None and hasattr(page, "locator"):
+            try:
+                if page.locator('button[aria-label="Apply externally"]:visible, button:has-text("Apply externally"):visible').count() > 0:
+                    return False
+            except Exception:
+                pass
         if "app.joinhandshake.com" in host and "/jobs/" in path:
             return True
         current_url = str(getattr(page, "url", "") or "").strip() if page is not None else ""
@@ -63,20 +70,31 @@ class HandshakeAdapter:
         if not self._open_apply(page):
             return self._blocked("apply_button_missing", page, steps)
 
-        if not self._upload_document(page, section_name="Attach your resume", upload_path=context.resume_pdf_path):
-            return self._blocked("resume_upload_missing", page, steps)
-        steps.append(
-            StepSnapshot(
-                step_key="handshake:resume",
-                step_label="Upload resume",
-                status="completed",
-                field_name="resume",
-                field_type="file",
-                question_text="Attach your resume",
-                answer_source="artifact",
-                answer_value=context.resume_pdf_path,
-            )
-        )
+        has_resume_section = self._has_document_section(page, section_name="Attach your resume")
+        content_lower = ""
+        try:
+            content_lower = page.content().lower()
+        except Exception:
+            pass
+        requires_no_docs = "requires no additional documents" in content_lower or "no additional documents" in content_lower
+
+        if has_resume_section or not requires_no_docs:
+            if not self._upload_document(page, section_name="Attach your resume", upload_path=context.resume_pdf_path):
+                if not requires_no_docs:
+                    return self._blocked("resume_upload_missing", page, steps)
+            else:
+                steps.append(
+                    StepSnapshot(
+                        step_key="handshake:resume",
+                        step_label="Upload resume",
+                        status="completed",
+                        field_name="resume",
+                        field_type="file",
+                        question_text="Attach your resume",
+                        answer_source="artifact",
+                        answer_value=context.resume_pdf_path,
+                    )
+                )
 
         if self._has_document_section(page, section_name="Attach your cover letter"):
             if not self._upload_document(page, section_name="Attach your cover letter", upload_path=context.cover_letter_pdf_path):
@@ -105,6 +123,14 @@ class HandshakeAdapter:
             return self._blocked("submit_button_missing", page, steps)
 
         confirmation = self._extract_confirmation(page)
+        if not confirmation:
+            wait = getattr(page, "wait_for_timeout", None)
+            if callable(wait):
+                for _ in range(3):
+                    wait(1000)
+                    confirmation = self._extract_confirmation(page)
+                    if confirmation:
+                        break
         if not confirmation:
             return self._blocked("ambiguous_confirmation", page, steps)
 
@@ -493,6 +519,7 @@ class HandshakeAdapter:
     def _fill_form_fields(self, page, *, resolver, context, steps: list[StepSnapshot]) -> SubmitResult | None:
         if not hasattr(page, "locator"):
             return None
+        wait = getattr(page, "wait_for_timeout", None)
 
         # 1. Text / Phone / LinkedIn inputs
         try:
@@ -573,19 +600,81 @@ class HandshakeAdapter:
                         if is_required:
                             return self._blocked("missing_required_answer", page, steps, question_text=label, field_name=name, details={"question": label, "field": name})
                     if res and res.answer:
-                        inp.fill(res.answer)
-                        steps.append(
-                            StepSnapshot(
-                                step_key=f"handshake:{name}",
-                                step_label="Fill text field",
-                                status="completed",
-                                field_name=name,
-                                field_type="text",
-                                question_text=label,
-                                answer_source=res.source,
-                                answer_value=res.answer,
+                        is_autosuggest = False
+                        try:
+                            container = inp.locator("xpath=ancestor::*[contains(@class, 'rosetta-autosuggest')][1]")
+                            if container.count() > 0:
+                                is_autosuggest = True
+                        except Exception:
+                            pass
+
+                        if is_autosuggest:
+                            aria_controls = str(inp.get_attribute("aria-controls") or "")
+                            listbox_ids = aria_controls.split()
+                            listbox_id = listbox_ids[0] if listbox_ids else ""
+                            inp.click()
+                            if callable(wait):
+                                wait(300)
+                            listbox = page.locator(f"#{listbox_id}").first if listbox_id else None
+
+                            search_candidates = []
+                            if res.answer:
+                                search_candidates.append(res.answer)
+                                for part in re.split(r"[-–—,]|(?:\bto\b)", res.answer):
+                                    p = part.strip()
+                                    if len(p) >= 3:
+                                        search_candidates.append(p)
+                            search_candidates.extend(["May", "Summer", "2027", ""])
+
+                            option_selected = False
+                            for term in search_candidates:
+                                inp.fill("")
+                                if term:
+                                    inp.press_sequentially(term, delay=20)
+                                else:
+                                    page.keyboard.press("ArrowDown")
+                                if callable(wait):
+                                    wait(400)
+                                if listbox and listbox.count() > 0:
+                                    options = listbox.locator("[role='option'], .rosetta-autosuggest__option, li").all()
+                                    for opt in options:
+                                        opt_text = str(opt.inner_text() or "").strip()
+                                        if opt_text and "no options" not in opt_text.lower():
+                                            opt.click()
+                                            option_selected = True
+                                            break
+                                if option_selected:
+                                    break
+
+                            if option_selected:
+                                steps.append(
+                                    StepSnapshot(
+                                        step_key=f"handshake:autosuggest:{name}",
+                                        step_label="Select autosuggest option",
+                                        status="completed",
+                                        field_name=name,
+                                        field_type="select",
+                                        question_text=label,
+                                        answer_source=res.source,
+                                        answer_value=res.answer,
+                                    )
+                                )
+                            elif is_required:
+                                return self._blocked("unsupported_widget", page, steps, question_text=label, details={"question": label, "desired": res.answer})
+                        else:
+                            inp.fill(res.answer)
+                            steps.append(
+                                StepSnapshot(
+                                    step_key=f"handshake:{name}",
+                                    step_label="Fill text field",
+                                    status="completed",
+                                    field_name=name,
+                                    field_type="text",
+                                    question_text=label,
+                                    answer_source=res.source,
+                                    answer_value=res.answer,
+                                )
                             )
-                        )
             except Exception:
                 continue
 
@@ -704,6 +793,15 @@ class HandshakeAdapter:
                         opt_text = str(opt.inner_text() or "").strip()
                         if desired.lower() in opt_text.lower() or opt_text.lower() in desired.lower():
                             if opt_text.lower() != "select one":
+                                opt.click()
+                                selected = True
+                                break
+                if not selected:
+                    is_source_question = any(term in question_text.lower() for term in ("hear about", "how did you hear", "source"))
+                    if is_source_question and any(term in desired.lower() for term in ("linkedin", "indeed", "glassdoor", "handshake", "online", "job board", "internet")):
+                        for opt in options:
+                            opt_text = str(opt.inner_text() or "").strip()
+                            if any(k in opt_text.lower() for k in ("job board", "online", "internet", "website", "social media", "other")):
                                 opt.click()
                                 selected = True
                                 break

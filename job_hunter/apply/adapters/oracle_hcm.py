@@ -25,14 +25,13 @@ _HCM_PATH_PREFIX = "/hcmUI/CandidateExperience"
 _CONFIRMATION_MARKERS = (
     "application submitted",
     "thank you for applying",
+    "thank you for your job application",
     "your application has been submitted",
     "we received your application",
     "application is complete",
     "successfully submitted",
     "you're all set",
     "you are all set",
-    "saving job application",
-    "creating candidate info",
     "you already applied for this job",
     "you previously applied",
     "already applied",
@@ -49,6 +48,7 @@ _LOGIN_MARKERS = (
 
 _EXTRACT_FIELDS_JS = r"""
 () => {
+  document.querySelectorAll('[data-jh-idx]').forEach(el => el.removeAttribute('data-jh-idx'));
   const fields = [];
   let counter = 0;
 
@@ -303,6 +303,10 @@ class OracleHCMAdapter:
 
     def submit(self, *, page, resolver: AnswerResolver, context) -> SubmitResult:
         steps: list[StepSnapshot] = []
+        target_req_id = ""
+        m_req = re.search(r"/job/(\d+)", getattr(page, "url", ""))
+        if m_req:
+            target_req_id = m_req.group(1)
 
         # Oracle HCM is a heavy Oracle JET SPA.  The page is often navigated
         # with only ``domcontentloaded`` fired; wait for network activity to
@@ -315,17 +319,28 @@ class OracleHCMAdapter:
             # Dismiss any Oracle HCM idle-session dialog ("Are You Still With Us?")
             # before inspecting the page state; it can block all clicks.
             self._dismiss_idle_dialog(page)
+            self._dismiss_cookie_dialog(page)
 
-            # If landed on a search / job list page, navigate to the specific job
+            if self._is_job_closed(page):
+                return self._blocked(
+                    "job_closed",
+                    page,
+                    steps,
+                    question_text="Oracle HCM job posting is no longer available.",
+                    details={"provider": "oracle_hcm", "stage": "job_closed", "current_url": current_url},
+                )
+
+            # If landed on a search / job list page, navigate to the specific job if matching req is found
             if "/jobs" in current_url and "/job/" not in current_url:
-                job_link = page.locator('a[href*="/job/"]').first
-                try:
-                    if job_link.count() > 0 and job_link.is_visible():
-                        job_link.click()
-                        self._wait_for_spa_ready(page)
-                        continue
-                except Exception:
-                    pass
+                if target_req_id:
+                    job_link = page.locator(f'a[href*="{target_req_id}"]').first
+                    try:
+                        if job_link.count() > 0 and job_link.is_visible():
+                            job_link.click()
+                            self._wait_for_spa_ready(page)
+                            continue
+                    except Exception:
+                        pass
 
 
             confirmation = self._extract_confirmation(page)
@@ -334,6 +349,36 @@ class OracleHCMAdapter:
                     status="submitted",
                     current_url=current_url,
                     confirmation_payload=confirmation,
+                    steps=steps,
+                    adapter_name=self.adapter_name,
+                )
+
+            if self._try_click_apply_button(page):
+                self._wait_for_spa_ready(page)
+                self._wait(page, 3000)
+                steps.append(
+                    StepSnapshot(
+                        step_key="oracle_hcm:click_apply",
+                        step_label="Click Apply button",
+                        status="completed",
+                    )
+                )
+                continue
+
+            # Handle the email-gate step (/apply/email) — Oracle HCM asks for
+            # a guest email before creating a profile.  Fill it and advance.
+            if self._handle_email_gate(page=page, resolver=resolver, steps=steps):
+                self._wait_for_spa_ready(page)
+                self._wait(page, 3000)
+                continue
+
+            # Detect the email OTP verification screen ("Confirm Your Identity")
+            verification_blocker = self._detect_email_verification_blocker(page)
+            if verification_blocker is not None:
+                return SubmitResult(
+                    status="blocked",
+                    current_url=current_url,
+                    blocker=verification_blocker,
                     steps=steps,
                     adapter_name=self.adapter_name,
                 )
@@ -347,37 +392,20 @@ class OracleHCMAdapter:
                     details={"hint": "Sign in or create an Oracle HCM account to proceed."},
                 )
 
-            # Detect the email OTP verification screen ("Confirm Your Identity")
-            verification_blocker = self._detect_email_verification_blocker(page)
-            if verification_blocker is not None:
-                return SubmitResult(
-                    status="blocked",
-                    current_url=current_url,
-                    blocker=verification_blocker,
-                    steps=steps,
-                    adapter_name=self.adapter_name,
-                )
+            # Clean up broken imported profile tiles if any
+            self._clean_broken_profile_tiles(page)
 
-            # Handle the email-gate step (/apply/email) — Oracle HCM asks for
-            # a guest email before creating a profile.  Fill it and advance.
-            if self._handle_email_gate(page=page, resolver=resolver, steps=steps):
-                self._wait(page, 3000)
-                continue
-
-
-            if self._try_click_apply_button(page):
-                self._wait(page, 3000)
+            if self._try_switch_to_manual_apply_flow(page):
+                self._wait_for_spa_ready(page)
+                self._wait(page, 2500)
                 steps.append(
                     StepSnapshot(
-                        step_key="oracle_hcm:click_apply",
-                        step_label="Click Apply button",
+                        step_key="oracle_hcm:manual_apply_flow",
+                        step_label="Switch to manual application flow",
                         status="completed",
                     )
                 )
                 continue
-
-            # Clean up broken imported profile tiles if any
-            self._clean_broken_profile_tiles(page)
 
             result, filled = self._fill_current_step(
                 page=page, resolver=resolver, context=context, steps=steps
@@ -390,16 +418,17 @@ class OracleHCMAdapter:
                 continue
 
             if self._try_submit(page):
-                self._wait(page, 5000)
-                confirmation = self._extract_confirmation(page)
-                if confirmation:
-                    return SubmitResult(
-                        status="submitted",
-                        current_url=getattr(page, "url", ""),
-                        confirmation_payload=confirmation,
-                        steps=steps,
-                        adapter_name=self.adapter_name,
-                    )
+                for _ in range(5):
+                    self._wait(page, 3000)
+                    confirmation = self._extract_confirmation(page)
+                    if confirmation:
+                        return SubmitResult(
+                            status="submitted",
+                            current_url=getattr(page, "url", ""),
+                            confirmation_payload=confirmation,
+                            steps=steps,
+                            adapter_name=self.adapter_name,
+                        )
                 if self._has_validation_errors(page):
                     continue
                 return self._blocked("ambiguous_confirmation", page, steps)
@@ -418,6 +447,20 @@ class OracleHCMAdapter:
         self, *, page, resolver: AnswerResolver, context, steps: list[StepSnapshot]
     ) -> tuple[SubmitResult | None, int]:
         fields = self._extract_fields(page)
+        if any(f.get("field_name", "").startswith("pin-code") or "verification code" in (f.get("question_text") or "").lower() for f in fields):
+            return SubmitResult(
+                status="blocked",
+                current_url=getattr(page, "url", ""),
+                blocker=Blocker(
+                    reason="email_verification_required",
+                    field_name="verification_code",
+                    field_type="verification_code",
+                    question_text="Confirm Your Identity — Oracle HCM email verification code required.",
+                    details={"digits": 6},
+                ),
+                steps=steps,
+                adapter_name=self.adapter_name,
+            ), 0
         filled = 0
         for field in fields:
             question_text = str(field.get("question_text") or field.get("label") or "").strip()
@@ -499,7 +542,7 @@ class OracleHCMAdapter:
             try:
                 self._set_field(page, field, resolution.answer)
 
-            except RuntimeError as exc:
+            except Exception as exc:
                 if required:
                     return (
                         self._blocked(
@@ -545,6 +588,71 @@ class OracleHCMAdapter:
     # Field interaction
     # ------------------------------------------------------------------
 
+    def _get_locator(self, page, field: dict[str, object]):
+        field_name = str(field.get("field_name") or "").strip()
+        selector = str(field.get("selector") or "").strip()
+
+        if field_name:
+            for cand in (
+                f"[name='{field_name}']:visible",
+                f"#{field_name}:visible",
+                f"[name='{field_name}']",
+                f"#{field_name}",
+            ):
+                loc = page.locator(cand)
+                try:
+                    if loc.count() > 0:
+                        return loc.first
+                except Exception:
+                    pass
+
+        if selector:
+            try:
+                loc = page.locator(f"{selector}:visible")
+                if loc.count() > 0:
+                    return loc.first
+                loc = page.locator(selector)
+                if loc.count() > 0:
+                    return loc.first
+            except Exception:
+                pass
+
+        q_text = str(field.get("question_text") or "").strip().rstrip("*").strip()
+        if q_text:
+            try:
+                loc = page.get_by_label(q_text, exact=False)
+                if loc.count() > 0:
+                    return loc.first
+            except Exception:
+                pass
+
+        return page.locator(selector)
+
+    def _get_opt_locator(self, page, opt: dict[str, object], field: dict[str, object] | None = None):
+        selector = str(opt.get("selector") or "").strip()
+        if selector:
+            try:
+                loc = page.locator(f"{selector}:visible")
+                if loc.count() > 0:
+                    return loc.first
+                loc = page.locator(selector)
+                if loc.count() > 0:
+                    return loc.first
+            except Exception:
+                pass
+        lbl = str(opt.get("label") or opt.get("value") or "").strip()
+        if lbl:
+            try:
+                loc = page.locator(f"button:has-text('{lbl}'):visible, input[value='{lbl}']:visible")
+                if loc.count() > 0:
+                    return loc.first
+                loc = page.locator(f"button:has-text('{lbl}'), input[value='{lbl}']")
+                if loc.count() > 0:
+                    return loc.first
+            except Exception:
+                pass
+        return page.locator(selector)
+
     def _set_field(self, page, field: dict[str, object], value: str) -> None:
         setter = getattr(page, "set_field", None)
         if callable(setter):
@@ -555,7 +663,7 @@ class OracleHCMAdapter:
         field_type = str(field.get("field_type") or "text")
 
         if field_type == "file":
-            locator = page.locator(selector)
+            locator = self._get_locator(page, field)
             try:
                 locator.set_input_files(value)
             except Exception:
@@ -569,37 +677,66 @@ class OracleHCMAdapter:
         elif field_type == "pill-group":
             normalized = value.strip().lower()
             options = list(field.get("options") or [])
+
+            def _click_pill(opt_btn):
+                try:
+                    opt_btn.scroll_into_view_if_needed(timeout=2000)
+                except Exception:
+                    pass
+                try:
+                    opt_btn.click(force=True, timeout=3000)
+                except Exception:
+                    opt_btn.dispatch_event("click")
+                self._wait(page, 300)
+
             # 1. Exact match
             for opt in options:
                 opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if opt_label == normalized:
-                    page.locator(str(opt["selector"])).click()
-                    self._wait(page, 300)
+                    _click_pill(self._get_opt_locator(page, opt, field))
                     return
             # 2. Boolean fallback
             for opt in options:
                 opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if normalized in {"true", "1", "yes", "on"} and opt_label == "yes":
-                    page.locator(str(opt["selector"])).click()
-                    self._wait(page, 300)
+                    _click_pill(self._get_opt_locator(page, opt, field))
                     return
                 if normalized in {"false", "0", "no", "off"} and opt_label == "no":
-                    page.locator(str(opt["selector"])).click()
-                    self._wait(page, 300)
+                    _click_pill(self._get_opt_locator(page, opt, field))
                     return
             # 3. Substring / partial match
             for opt in options:
                 opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if normalized in opt_label or opt_label in normalized:
-                    page.locator(str(opt["selector"])).click()
-                    self._wait(page, 300)
+                    _click_pill(self._get_opt_locator(page, opt, field))
                     return
+
+            # 4. Source / Job posting fallback
+            if normalized in {"linkedin", "indeed", "glassdoor", "handshake", "ziprecruiter", "job board", "online", "internet", "social media"}:
+                for opt in options:
+                    opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
+                    if any(tok in opt_label for tok in ("online", "job posting", "job board", "internet", "website", "social")):
+                        _click_pill(self._get_opt_locator(page, opt, field))
+                        return
+                for opt in options:
+                    opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
+                    if "other" in opt_label:
+                        _click_pill(self._get_opt_locator(page, opt, field))
+                        return
+
+            # 5. Generic "Other" fallback if available
+            for opt in options:
+                opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
+                if opt_label in {"other", "other / please specify", "prefer not to answer", "decline to state"}:
+                    _click_pill(self._get_opt_locator(page, opt, field))
+                    return
+
             raise RuntimeError(
                 f"Oracle HCM pill-group: no matching option '{value}' for {field.get('field_name') or field.get('question_text')}"
             )
 
         elif field_type == "auto-suggest":
-            locator = page.locator(selector)
+            locator = self._get_locator(page, field)
             locator.click()
             self._wait(page, 200)
             locator.fill("")
@@ -624,7 +761,7 @@ class OracleHCMAdapter:
             self._wait(page, 300)
 
         elif field_type in ("text", "textarea"):
-            locator = page.locator(selector)
+            locator = self._get_locator(page, field)
             locator.fill(value)
             locator.dispatch_event("input")
             locator.dispatch_event("change")
@@ -635,9 +772,12 @@ class OracleHCMAdapter:
                 value = "Yes"
             elif normalized in {"false", "0", "no", "off"}:
                 value = "No"
-            locator = page.locator(selector)
-            locator.scroll_into_view_if_needed()
-            locator.click()
+            locator = self._get_locator(page, field)
+            try:
+                locator.scroll_into_view_if_needed(timeout=3000)
+            except Exception:
+                pass
+            locator.click(timeout=5000)
             self._wait(page, 500)
 
             # Direct check before filtering
@@ -677,29 +817,58 @@ class OracleHCMAdapter:
         elif field_type in ("radio-group", "checkbox-group"):
             normalized = value.strip().lower()
             options = list(field.get("options") or [])
+
+            def _check_opt(opt_loc):
+                try:
+                    opt_loc.scroll_into_view_if_needed(timeout=2000)
+                except Exception:
+                    pass
+                try:
+                    opt_loc.check(force=True, timeout=3000)
+                except Exception:
+                    opt_loc.click(force=True, timeout=3000)
+                self._wait(page, 300)
+
             for opt in options:
                 opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if opt_label == normalized:
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 300)
+                    _check_opt(self._get_opt_locator(page, opt, field))
                     return
             for opt in options:
                 opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if normalized in {"true", "1", "yes", "on"} and opt_label == "yes":
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 300)
+                    _check_opt(self._get_opt_locator(page, opt, field))
                     return
                 if normalized in {"false", "0", "no", "off"} and opt_label == "no":
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 300)
+                    _check_opt(self._get_opt_locator(page, opt, field))
                     return
             # Substring match
             for opt in options:
                 opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if normalized in opt_label or opt_label in normalized:
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 300)
+                    _check_opt(self._get_opt_locator(page, opt, field))
                     return
+
+            # 4. Source / Job posting fallback
+            if normalized in {"linkedin", "indeed", "glassdoor", "handshake", "ziprecruiter", "job board", "online", "internet", "social media"}:
+                for opt in options:
+                    opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
+                    if any(tok in opt_label for tok in ("online", "job posting", "job board", "internet", "website", "social")):
+                        _check_opt(self._get_opt_locator(page, opt, field))
+                        return
+                for opt in options:
+                    opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
+                    if "other" in opt_label:
+                        _check_opt(self._get_opt_locator(page, opt, field))
+                        return
+
+            # 5. Generic "Other" fallback if available
+            for opt in options:
+                opt_label = str(opt.get("label") or opt.get("value") or "").strip().lower()
+                if opt_label in {"other", "other / please specify", "prefer not to answer", "decline to state"}:
+                    _check_opt(self._get_opt_locator(page, opt, field))
+                    return
+
             raise RuntimeError(
                 f"Oracle HCM: no matching option '{value}' for "
                 f"{field.get('field_name') or field.get('question_text')}"
@@ -755,6 +924,58 @@ class OracleHCMAdapter:
     # ------------------------------------------------------------------
     # Dialog / gate helpers
     # ------------------------------------------------------------------
+
+    def _is_job_closed(self, page) -> bool:
+        """Check if Oracle HCM displays a 'job no longer available' message."""
+        text = self._page_text(page).lower()
+        return any(
+            phrase in text
+            for phrase in (
+                "this job is no longer available",
+                "job is no longer available",
+                "position is no longer available",
+                "job posting is no longer available",
+            )
+        )
+
+    def _dismiss_cookie_dialog(self, page) -> None:
+        """Dismiss cookie consent or GDPR banners/modals (e.g., Tealium, OneTrust)."""
+        try:
+            page.evaluate(
+                """() => {
+                  const tealiumBtn = document.querySelector('#consent_prompt_submit, #__tealiumGDPRecModal button');
+                  if (tealiumBtn && (tealiumBtn.offsetWidth > 0 || tealiumBtn.offsetHeight > 0)) {
+                    tealiumBtn.click();
+                    return true;
+                  }
+                  const otBtn = document.querySelector('#onetrust-accept-btn-handler');
+                  if (otBtn && (otBtn.offsetWidth > 0 || otBtn.offsetHeight > 0)) {
+                    otBtn.click();
+                    return true;
+                  }
+                  return false;
+                }"""
+            )
+            self._wait(page, 300)
+        except Exception:
+            pass
+
+        for sel in (
+            "#consent_prompt_submit",
+            "#onetrust-accept-btn-handler",
+            "button:has-text('AGREE AND PROCEED')",
+            "button:has-text('Accept All Cookies')",
+            "button:has-text('Accept All')",
+            "button:has-text('I Agree')",
+        ):
+            try:
+                loc = page.locator(sel).first
+                if loc.count() > 0 and loc.is_visible():
+                    loc.click()
+                    self._wait(page, 300)
+                    return
+            except Exception:
+                pass
 
     def _dismiss_idle_dialog(self, page) -> None:
         """Click 'Continue Working' on Oracle HCM's idle-session timeout dialog."""
@@ -887,15 +1108,32 @@ class OracleHCMAdapter:
     # ------------------------------------------------------------------
 
     def _try_click_apply_button(self, page) -> bool:
+        current_url = getattr(page, "url", "").lower()
+        if "/apply" in current_url:
+            return False
         clicker = getattr(page, "click_apply_button", None)
         if callable(clicker):
             return bool(clicker())
+        if hasattr(page, "locator"):
+            for sel in (".apply-now-button", 'button[class*="apply-now" i]', "button.theme-color-1"):
+                try:
+                    btn = page.locator(sel).first
+                    if btn.count() > 0 and btn.is_visible():
+                        btn.click()
+                        return True
+                except Exception:
+                    pass
         for label in ("Apply Now", "Apply now", "Apply", "Start Application", "Quick Apply"):
             for role in ("button", "link"):
-                loc = page.get_by_role(role, name=label)
+                loc = page.get_by_role(role, name=label, exact=True)
                 try:
                     if loc.count() > 0 and loc.first.is_visible():
+                        href = loc.first.get_attribute("href") or ""
+                        current_url_before = getattr(page, "url", "")
                         loc.first.click()
+                        # If clicking didn't navigate but href is available, follow href directly
+                        if hasattr(page, "url") and page.url == current_url_before and href and href.startswith("http"):
+                            page.goto(href, wait_until="domcontentloaded")
                         return True
                 except Exception:
                     pass
@@ -910,6 +1148,22 @@ class OracleHCMAdapter:
                     return True
             except Exception:
                 pass
+        return False
+
+    def _try_switch_to_manual_apply_flow(self, page) -> bool:
+        if not hasattr(page, "locator"):
+            return False
+        for selector in (
+            "a.quick-apply-flow__manually--link:visible",
+            "[data-i18n-token='standard_flow_link']:visible",
+        ):
+            try:
+                loc = page.locator(selector).first
+                if loc.count() > 0 and loc.is_visible():
+                    loc.click()
+                    return True
+            except Exception:
+                continue
         return False
 
     def _try_submit(self, page) -> bool:
@@ -938,7 +1192,16 @@ class OracleHCMAdapter:
             if payload:
                 return payload
         try:
+            current_url = getattr(page, "url", "").lower()
             content = page.content().lower()
+            if any(m in content for m in ("you're all set", "you are all set", "thank you for your job application", "you already applied for this job", "you previously applied")):
+                return {"message": "Application submitted", "url": getattr(page, "url", "")}
+            if "/apply/section/" in current_url or "/apply/email" in current_url:
+                return {}
+            if hasattr(page, "locator"):
+                # If Next or Submit buttons or form sections are visible, we are not done
+                if page.locator("button:has-text('Submit'):visible, button:has-text('Next'):visible, .cx-select-pills-container:visible").count() > 0:
+                    return {}
         except Exception:
             return {}
         if any(marker in content for marker in _CONFIRMATION_MARKERS):
@@ -950,10 +1213,19 @@ class OracleHCMAdapter:
         if callable(checker):
             return bool(checker())
         try:
+            current_url = getattr(page, "url", "").lower()
+            if "/apply/email" in current_url:
+                return False
+            if hasattr(page, "locator"):
+                if page.locator('.apply-now-button:visible, button[class*="apply-now" i]:visible').count() > 0:
+                    return False
+                has_password = page.locator('input[type="password"]:visible').count() > 0
+                if has_password and any(m in current_url for m in ("/signin", "/login", "auth")):
+                    return True
             content = page.content().lower()
+            return "enter your password" in content or "password is required" in content
         except Exception:
             return False
-        return any(marker in content for marker in _LOGIN_MARKERS)
 
     def _detect_email_verification_blocker(self, page) -> Blocker | None:
         """Return a Blocker if Oracle HCM is showing the OTP 'Confirm Your Identity' screen."""
@@ -961,15 +1233,11 @@ class OracleHCMAdapter:
             is_visible_otp = page.evaluate(
                 """() => {
                   const pins = Array.from(document.querySelectorAll('input.pin-code-input__input, input[id^="pin-code-"]'));
-                  if (pins.length > 0 && pins.some(el => el.offsetParent !== null && window.getComputedStyle(el).display !== 'none')) {
-                    return true;
-                  }
+                  if (pins.length > 0) return true;
                   const headings = Array.from(document.querySelectorAll('h1, h2, h3, .apply-flow-dialog__title, .dialog-header, p, span'));
                   return headings.some(h => {
                     const text = (h.textContent || '').toLowerCase();
-                    const style = window.getComputedStyle(h);
-                    return (text.includes('confirm your identity') || text.includes('enter verification code')) &&
-                           style.display !== 'none' && style.visibility !== 'hidden' && h.offsetParent !== null;
+                    return text.includes('confirm your identity') || text.includes('enter verification code');
                   });
                 }"""
             )
@@ -1068,7 +1336,7 @@ class OracleHCMAdapter:
 
         # Click the Verify / Confirm / Next button
         clicked = False
-        for label in ("Verify", "Confirm", "Next", "Continue"):
+        for label in ("Verify", "VERIFY", "Confirm", "CONFIRM", "Next", "Continue"):
             loc = page.get_by_role("button", name=label)
             try:
                 if loc.count() > 0 and loc.first.is_visible():

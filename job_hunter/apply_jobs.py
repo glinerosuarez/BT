@@ -3,6 +3,10 @@ from __future__ import annotations
 import argparse
 import json
 
+from job_hunter.apply.browser_fallback import (
+    export_browser_fallback_queue,
+    reconcile_browser_fallback_result,
+)
 from job_hunter.apply.service import ApplicationService, build_application_service
 from job_hunter.apply.browser import BrowserManager
 from job_hunter.apply.adapters.greenhouse import GreenhouseAdapter
@@ -44,12 +48,65 @@ def main() -> int:
     resume_parser.add_argument("--application-id", type=int, required=True)
     resume_parser.add_argument("--manual-gate", action="store_true")
 
+    export_queue_parser = subparsers.add_parser("export-browser-queue")
+    export_queue_parser.add_argument("--run-id", type=int)
+    export_queue_parser.add_argument("--job-id", type=int, action="append")
+    export_queue_parser.add_argument("--limit", type=int)
+
+    reconcile_parser = subparsers.add_parser("reconcile-browser-result")
+    reconcile_parser.add_argument("--job-id", type=int, required=True)
+    reconcile_parser.add_argument(
+        "--status",
+        required=True,
+        choices=[
+            "submitted",
+            "redirected_supported_ats",
+            "blocked_captcha",
+            "login_wall",
+            "job_closed",
+            "ineligible",
+            "blocked_other",
+        ],
+    )
+    reconcile_parser.add_argument("--final-url", default="")
+    reconcile_parser.add_argument("--adapter-name", default="browser_fallback")
+    reconcile_parser.add_argument("--confirmation-message", default="")
+    reconcile_parser.add_argument("--details", default="")
+    reconcile_parser.add_argument("--subagent-id", default="")
+    reconcile_parser.add_argument("--gmail-id", default="")
+
     args = parser.parse_args()
 
     settings = load_settings(load_dotenv=True)
     ensure_parent_dir(settings.db_path)
     store = JobStore(settings.db_path)
     try:
+        if args.command == "export-browser-queue":
+            payload = export_browser_fallback_queue(
+                store,
+                run_id=args.run_id,
+                job_ids=args.job_id,
+                limit=args.limit,
+            )
+            print(json.dumps(payload, indent=2, sort_keys=True))
+            return 0
+        if args.command == "reconcile-browser-result":
+            try:
+                payload = reconcile_browser_fallback_result(
+                    store,
+                    job_id=args.job_id,
+                    status=args.status,
+                    final_url=args.final_url,
+                    adapter_name=args.adapter_name,
+                    confirmation_message=args.confirmation_message,
+                    details=args.details,
+                    subagent_id=args.subagent_id,
+                    gmail_id=args.gmail_id,
+                )
+            except ValueError as exc:
+                raise RuntimeError(str(exc)) from exc
+            print(json.dumps(payload, indent=2, sort_keys=True))
+            return 0
         if args.command == "submit":
             service = build_application_service(settings=settings, store=store)
             run = service.submit_job(job_id=args.job_id, profile_name=args.profile, force=args.force)
@@ -110,10 +167,18 @@ def main() -> int:
             return 0
         service = build_application_service(settings=settings, store=store)
         if args.manual_gate:
+            def _wait_for_user():
+                try:
+                    input()
+                except EOFError:
+                    import sys, time
+                    print("Browser window is open. Waiting 45 seconds for you to click 'Submit Application'...")
+                    time.sleep(45)
+
             run = service.resume_with_manual_gate(
                 application_run_id=args.application_id,
                 notify=print,
-                wait_for_user=lambda: input(),
+                wait_for_user=_wait_for_user,
             )
         else:
             run = service.resume(application_run_id=args.application_id)

@@ -27,6 +27,53 @@ class AshbySource(SourceConnector):
 
         for slug in self.board_slugs:
             board_url = f"https://jobs.ashbyhq.com/{slug}"
+            api_url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true"
+            api_jobs = None
+
+            # Primary Attempt: Ashby Posting API (returns full descriptionPlain and compensation)
+            try:
+                req = urllib.request.Request(api_url, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=http_timeout_seconds) as resp:
+                    raw_data = resp.read().decode("utf-8", errors="replace")
+                    api_payload = json.loads(raw_data)
+                    if isinstance(api_payload, dict) and "jobs" in api_payload and isinstance(api_payload["jobs"], list):
+                        api_jobs = api_payload["jobs"]
+            except Exception as exc:
+                LOG.debug("ashby_api_fetch_failed slug=%s error=%s (falling back to board scraping)", slug, exc)
+
+            if api_jobs is not None:
+                org_name = _fetch_org_name(slug, board_url, http_timeout_seconds)
+                item_results.append({"item": slug, "status": "success", "error": ""})
+                for posting in api_jobs:
+                    if not isinstance(posting, dict):
+                        continue
+                    if not posting.get("isListed", True):
+                        continue
+                    external_id = str(posting.get("id") or "")
+                    title = str(posting.get("title") or "").strip()
+                    if not title or not external_id:
+                        continue
+
+                    url = str(posting.get("jobUrl") or f"{board_url}/{external_id}")
+                    location = _build_api_location(posting)
+                    description = _build_api_description(posting)
+                    results.append(
+                        {
+                            "source": self.name,
+                            "source_detail": slug,
+                            "external_id": external_id,
+                            "url": url,
+                            "title": title,
+                            "company": org_name,
+                            "location": location,
+                            "posted_at": posting.get("publishedAt"),
+                            "description": description,
+                            "skills": [],
+                        }
+                    )
+                continue
+
+            # Fallback Attempt: HTML board scraping (window.__appData)
             try:
                 req = urllib.request.Request(board_url, headers={"User-Agent": USER_AGENT})
                 with urllib.request.urlopen(req, timeout=http_timeout_seconds) as resp:
@@ -100,6 +147,72 @@ class AshbySource(SourceConnector):
 
     def get_fetch_meta(self) -> dict[str, int]:
         return dict(self._fetch_meta)
+
+
+def _fetch_org_name(slug: str, board_url: str, timeout_seconds: int) -> str:
+    try:
+        req = urllib.request.Request(board_url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            html = resp.read().decode("utf-8", errors="replace")
+        match = APP_DATA_RE.search(html)
+        if match:
+            payload = json.loads(match.group(1))
+            org = payload.get("organization") or {}
+            name = str(org.get("name") or "").strip()
+            if name:
+                return name
+    except Exception:
+        pass
+    return slug.replace("-", " ").title()
+
+
+def _build_api_location(posting: dict) -> str:
+    parts: list[str] = []
+    primary = str(posting.get("location") or posting.get("locationName") or "").strip()
+    if primary:
+        parts.append(primary)
+    address = posting.get("address") or {}
+    if isinstance(address, dict):
+        postal = address.get("postalAddress") or {}
+        if isinstance(postal, dict):
+            locality = str(postal.get("addressLocality") or "").strip()
+            region = str(postal.get("addressRegion") or "").strip()
+            country = str(postal.get("addressCountry") or "").strip()
+            addr_parts = [p for p in (locality, region, country) if p]
+            if addr_parts:
+                combined = ", ".join(addr_parts)
+                if combined not in parts and combined != primary:
+                    parts.append(combined)
+    secondary_locations = posting.get("secondaryLocations") or []
+    for secondary in secondary_locations:
+        if isinstance(secondary, dict):
+            name = str(secondary.get("locationName") or secondary.get("location") or "").strip()
+        else:
+            name = str(secondary or "").strip()
+        if name and name not in parts:
+            parts.append(name)
+    if posting.get("isRemote") and not any("remote" in p.lower() for p in parts):
+        parts.append("Remote")
+    return " | ".join(parts) if parts else "Unknown"
+
+
+def _build_api_description(posting: dict) -> str:
+    plain = str(posting.get("descriptionPlain") or "").strip()
+    if plain:
+        comp = posting.get("compensation") or {}
+        comp_summary = ""
+        if isinstance(comp, dict):
+            comp_summary = str(
+                comp.get("compensationTierSummary") or comp.get("scrapeableCompensationSalarySummary") or ""
+            ).strip()
+        if comp_summary and comp_summary.lower() not in plain.lower():
+            plain = f"{plain}\n\nCompensation: {comp_summary}"
+        return plain
+    html = str(posting.get("descriptionHtml") or "").strip()
+    if html:
+        text = re.sub(r"<[^>]+>", " ", html)
+        return re.sub(r"\s+", " ", text).strip()
+    return _build_description(posting)
 
 
 def _build_location(posting: dict) -> str:

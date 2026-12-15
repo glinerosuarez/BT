@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -40,8 +41,11 @@ class ICIMSAdapter:
         return any(marker in content for marker in ("software powered by icims", "window._jibe", "powered by icims"))
 
     def submit(self, *, page, resolver: AnswerResolver, context) -> SubmitResult:
+        self._wait(page, 4000)
         steps: list[StepSnapshot] = []
-        for _ in range(3):
+        universal_login_attempted = False
+        for _ in range(12):
+            self._wait(page, 2000)
             confirmation = self._extract_confirmation(page)
             if confirmation:
                 return SubmitResult(
@@ -52,17 +56,9 @@ class ICIMSAdapter:
                     adapter_name=self.adapter_name,
                 )
 
-            if self._advance_from_landing_page(page):
+            if not universal_login_attempted and self._submit_universal_login(page=page, resolver=resolver, steps=steps):
+                universal_login_attempted = True
                 continue
-
-            questions_scope = self._find_questionnaire_scope(page)
-            if questions_scope is not None:
-                return self._submit_questionnaire(
-                    page=page,
-                    scope=questions_scope,
-                    resolver=resolver,
-                    steps=steps,
-                )
 
             candidate_scope = self._find_candidate_profile_scope(page)
             if candidate_scope is not None:
@@ -71,6 +67,15 @@ class ICIMSAdapter:
                     scope=candidate_scope,
                     resolver=resolver,
                     context=context,
+                    steps=steps,
+                )
+
+            questions_scope = self._find_questionnaire_scope(page)
+            if questions_scope is not None:
+                return self._submit_questionnaire(
+                    page=page,
+                    scope=questions_scope,
+                    resolver=resolver,
                     steps=steps,
                 )
 
@@ -111,6 +116,9 @@ class ICIMSAdapter:
                     question_text="hCaptcha challenge detected on iCIMS apply flow.",
                     details={"provider": "hcaptcha", **self._frame_diagnostics(page)},
                 )
+
+            if self._advance_from_landing_page(page):
+                continue
 
             break
 
@@ -318,6 +326,42 @@ class ICIMSAdapter:
         self._wait(scope, 2000)
         return True
 
+    def _submit_universal_login(self, *, page, resolver: AnswerResolver, steps: list[StepSnapshot]) -> bool:
+        url = str(getattr(page, "url", "") or "").lower()
+        text = self._scope_text(page).lower()
+        if "login.icims.com" in url or "enter your password" in text:
+            if hasattr(page, "locator"):
+                pwd_input = page.locator('input[type="password"]#password, input[type="password"][name="password"], input[type="password"]').first
+                login_btn = page.locator('button[type="submit"]:has-text("LOG IN"), button:has-text("LOG IN"), button._button-login-password').first
+                if pwd_input.count() > 0 and login_btn.count() > 0:
+                    try:
+                        res = resolver.resolve(question_text="Password", field_name="account_password", field_type="password")
+                        pwd_input.fill(res.answer)
+                        steps.append(
+                            StepSnapshot(
+                                step_key="universal-login:password",
+                                step_label="Fill universal login password",
+                                status="completed",
+                                answer_source=res.source,
+                                answer_value="********",
+                            )
+                        )
+                        login_btn.click()
+                        steps.append(
+                            StepSnapshot(
+                                step_key="universal-login:submit",
+                                step_label="Submit universal login",
+                                status="completed",
+                                answer_source="deterministic",
+                                answer_value="LOG IN",
+                            )
+                        )
+                        self._wait(page, 4000)
+                        return True
+                    except Exception:
+                        pass
+        return False
+
     def _fill_candidate_profile_fields(self, *, scope, resolver: AnswerResolver, steps: list[StepSnapshot]) -> Blocker | None:
         return self._fill_required_fields(scope=scope, resolver=resolver, steps=steps, step_label="Fill iCIMS field")
 
@@ -337,11 +381,9 @@ class ICIMSAdapter:
             )
             if field_type == "file":
                 continue
-            if field_type == "password":
-                continue
             if self._normalized_current_value(field_type=field_type, current_value=field.get("current_value")):
                 continue
-            if not required:
+            if not required and field_type != "password":
                 continue
             try:
                 resolution = resolver.resolve(
@@ -355,7 +397,20 @@ class ICIMSAdapter:
                     field_type=field_type,
                 )
             except ResolutionError as exc:
+                if field_type == "password" or "password" in field_name.lower():
+                    return Blocker(
+                        reason="account_setup_required",
+                        question_text=question_text or "Password",
+                        field_name=field_name,
+                        field_type="password",
+                        details={"message": "A required iCIMS password field is empty."},
+                    )
                 return exc.blocker
+            masked_answer = (
+                "********"
+                if (field_type == "password" or "password" in field_name.lower() or "password" in question_text.lower())
+                else resolution.answer
+            )
             if not self._set_field(scope, field, resolution.answer):
                 manual_checkpoint = self._manual_checkpoint_for_field(field)
                 if manual_checkpoint is not None:
@@ -365,7 +420,7 @@ class ICIMSAdapter:
                     question_text=question_text,
                     field_name=field_name,
                     field_type=field_type,
-                    details={"selector": str(field.get("selector") or ""), "answer": resolution.answer},
+                    details={"selector": str(field.get("selector") or ""), "answer": masked_answer},
                 )
             steps.append(
                 StepSnapshot(
@@ -376,7 +431,7 @@ class ICIMSAdapter:
                     field_type=field_type,
                     question_text=question_text,
                     answer_source=resolution.source,
-                    answer_value=resolution.answer,
+                    answer_value=masked_answer,
                 )
             )
         return None
@@ -502,6 +557,35 @@ class ICIMSAdapter:
 
     def _resolver_question_text(self, *, question_text: str, section: str, date_context: str, field_name: str) -> str:
         normalized_question = question_text.strip()
+        lowered_name = field_name.lower()
+        if "password" in lowered_name:
+            if "confirm" in lowered_name or "confirm" in normalized_question.lower():
+                return "Confirm Password"
+            return "Password"
+        if "phonetype" in lowered_name:
+            return "Phone Type"
+        if "phonenumber" in lowered_name:
+            return "Phone Number"
+        if "addresstype" in lowered_name:
+            return "Address Type"
+        if "addressstreet1" in lowered_name:
+            return "Address Line 1"
+        if "addressstreet2" in lowered_name:
+            return "Address Line 2"
+        if "addresscity" in lowered_name:
+            return "City"
+        if "addressstate" in lowered_name:
+            return "State"
+        if "addresszip" in lowered_name:
+            return "Zip Code"
+        if "addresscountry" in lowered_name:
+            return "Country"
+        if "addresscounty" in lowered_name:
+            return "County"
+        if "rcf3214" in lowered_name:
+            return "professional experience start date"
+        if "rcf3215" in lowered_name:
+            return "professional experience end date"
         if date_context and normalized_question.lower() in {"month", "day", "year", ""}:
             normalized_question = date_context
         if date_context and field_name.endswith(("_Month", "_Day", "_Year")):
@@ -956,7 +1040,10 @@ class ICIMSAdapter:
         )
 
     def _click_update_profile(self, scope) -> bool:
-        return self._click_button(scope, "Update Profile")
+        for label in ("Update Profile", "Submit Profile", "Save and Continue", "Continue"):
+            if self._click_button(scope, label):
+                return True
+        return False
 
     def _click_button(self, scope, label: str) -> bool:
         clicker = getattr(scope, "click_button", None)
@@ -969,13 +1056,23 @@ class ICIMSAdapter:
                 return True
         except Exception:
             pass
-        try:
-            button = scope.locator(f"text=/{label}/i").first
-            if button.count() > 0:
-                button.click()
-                return True
-        except Exception:
-            pass
+        for selector in (
+            f"button:has-text('{label}')",
+            f"input[type='button'][value*='{label}' i]",
+            f"input[type='submit'][value*='{label}' i]",
+            f"[role='button']:has-text('{label}')",
+            f"a.btn:has-text('{label}')",
+            f"a.button:has-text('{label}')",
+            f"a[class*='iCIMS']:has-text('{label}')",
+            f"a:has-text('{label}')",
+        ):
+            try:
+                candidate = scope.locator(selector).first
+                if candidate.count() > 0:
+                    candidate.click()
+                    return True
+            except Exception:
+                pass
         return False
 
     def _find_candidate_profile_scope(self, page):
@@ -984,9 +1081,9 @@ class ICIMSAdapter:
             return page
         for scope in self._scopes(page):
             text = self._scope_text(scope).lower()
-            if "candidate profile" in text and ("update profile" in text or "resume" in text):
+            if "candidate profile" in text and ("update profile" in text or "submit profile" in text or "resume" in text):
                 return scope
-            if "update profile" in text and ("enter your information" in text or "professional experience" in text):
+            if ("update profile" in text or "submit profile" in text) and ("enter your information" in text or "professional experience" in text):
                 return scope
         return None
 
@@ -996,6 +1093,9 @@ class ICIMSAdapter:
             return page
         for scope in self._scopes(page):
             text = self._scope_text(scope).lower()
+            # If the current page/wizard step is Candidate Profile, it is not a questionnaire
+            if "candidate profile(current step)" in text or "step 1 of" in text:
+                continue
             if (
                 ("candidate questions" in text or "job specific questions" in text)
                 and ("please answer the following questions" in text or "required field" in text or "submit" in text)
@@ -1011,26 +1111,57 @@ class ICIMSAdapter:
 
     def _advance_from_landing_page(self, page) -> bool:
         self._dismiss_cookie_banner(page)
-        if not self._is_public_job_page(page):
-            return False
-        for label in ("Apply", "Apply Now"):
-            if self._click_button(page, label):
-                self._wait(page, 2500)
-                return True
+        for scope in self._scopes(page):
+            if not self._is_public_job_scope(scope):
+                continue
+            for label in ("Apply for this job online", "Apply", "Apply Now"):
+                if self._click_button(scope, label):
+                    self._wait(page, 2500)
+                    return True
         return False
 
     def _dismiss_cookie_banner(self, page) -> None:
-        for label in ("Okay", "OK", "Accept", "I Agree"):
-            if self._click_button(page, label):
-                self._wait(page, 500)
-                return
+        cookie_banner_selectors = (
+            "#onetrust-banner-sdk",
+            "#truste-consent-track",
+            "[aria-label*='cookie' i]",
+            "[id*='cookie' i]",
+            "[class*='cookie-banner' i]",
+            "[class*='cookie-consent' i]",
+        )
+        for sel in cookie_banner_selectors:
+            try:
+                banner = page.locator(sel).first
+                if banner.count() > 0 and banner.is_visible():
+                    for label in ("Accept All Cookies", "Accept All", "Accept", "OK", "Okay"):
+                        try:
+                            btn = banner.get_by_role("button", name=label, exact=False).first
+                            if btn.count() > 0 and btn.is_visible():
+                                btn.click()
+                                self._wait(page, 500)
+                                return
+                        except Exception:
+                            continue
+            except Exception:
+                continue
 
-    def _is_public_job_page(self, page) -> bool:
-        url = str(getattr(page, "url", "") or "").lower()
+    def _is_public_job_scope(self, scope) -> bool:
+        url = str(getattr(scope, "url", "") or "").lower()
+        if any(term in url for term in ("/candidate", "/login", "/questions", "/workflow")):
+            return False
         if "careers.medpace.com/jobs/" in url:
             return True
-        text = self._scope_text(page).lower()
-        return "job summary" in text and "qualifications" in text and "apply" in text
+        if re.search(r"/jobs/\d+(/job)?(\?.*)?$", url) and ("in_iframe=1" in url or "/job" in url):
+            return True
+        text = self._scope_text(scope).lower()
+        has_summary = any(term in text for term in ("job summary", "responsibilities", "overview", "what you'll do", "about the role"))
+        return has_summary and any(term in text for term in ("qualifications", "requirements", "skills")) and "apply" in text
+
+    def _is_public_job_page(self, page) -> bool:
+        for scope in self._scopes(page):
+            if self._is_public_job_scope(scope):
+                return True
+        return False
 
     def _has_captcha(self, page) -> bool:
         checker = getattr(page, "detect_captcha", None)
@@ -1051,6 +1182,9 @@ class ICIMSAdapter:
         detector = getattr(page, "detect_login_wall", None)
         if callable(detector) and detector():
             return True
+        url = str(getattr(page, "url", "") or "").lower()
+        if "login.icims.com" in url:
+            return True
         for scope in self._scopes(page):
             text = self._scope_text(scope).lower()
             if not text:
@@ -1065,7 +1199,10 @@ class ICIMSAdapter:
     def _find_email_welcome_scope(self, page):
         for scope in self._scopes(page):
             text = self._scope_text(scope).lower()
-            if all(marker in text for marker in _WELCOME_MARKERS) and "candidate profile" not in text:
+            if (
+                (all(marker in text for marker in _WELCOME_MARKERS) or ("enter your information" in text and "email" in text))
+                and "candidate profile" not in text
+            ):
                 return scope
         return None
 
@@ -1140,9 +1277,15 @@ class ICIMSAdapter:
         elif normalized == "california":
             aliases.extend(["CA", "Calif."])
         elif normalized == "no":
-            aliases.extend(["N"])
+            aliases.extend(["N", "Opt-out", "Opt Out", "Opt out", "I Disagree", "Disagree", "I do not authorize", "False", "Decline"])
         elif normalized == "yes":
-            aliases.extend(["Y"])
+            aliases.extend(["Y", "Opt-in", "Opt In", "Opt in", "I Agree", "Agree", "I agree", "Authorize", "I authorize", "True", "Accept"])
+        elif normalized in {"decline", "prefer not to say", "do not wish to disclose", "i do not wish to answer", "i prefer not to say"}:
+            aliases.extend(["Decline to specify", "Decline to state", "Decline to self-identify", "Prefer not to say", "I do not wish to answer", "I do not wish to disclose", "Do not wish to self-identify", "Choose not to disclose", "I choose not to disclose"])
+        elif normalized in {"linkedin", "indeed", "glassdoor", "handshake"}:
+            aliases.extend(["Job Board", "Social Media", "Internet", "Online", "Other", "Other (Please Specify)"])
+        elif normalized in {"career website", "company website", "careers site"}:
+            aliases.extend(["Company Website", "Career Website", "Job Board", "Internet", "Online"])
         unique: list[str] = []
         for alias in aliases:
             if alias and alias not in unique:
@@ -1153,7 +1296,11 @@ class ICIMSAdapter:
         scopes: list[object] = [page]
         if hasattr(page, "frames"):
             try:
-                scopes.extend(list(page.frames))
+                frames = list(page.frames)
+                if len(frames) <= 1:
+                    self._wait(page, 3000)
+                    frames = list(page.frames)
+                scopes.extend(frames)
             except Exception:
                 pass
         return scopes
@@ -1208,7 +1355,10 @@ class ICIMSAdapter:
     def _wait(self, scope, milliseconds: int) -> None:
         waiter = getattr(scope, "wait_for_timeout", None)
         if callable(waiter):
-            waiter(milliseconds)
+            try:
+                waiter(milliseconds)
+            except Exception:
+                pass
 
     def _blocked_from_blocker(self, *, page, blocker: Blocker, steps: list[StepSnapshot]) -> SubmitResult:
         return self._blocked(

@@ -597,7 +597,9 @@ def _extract_cards_from_page_text(body_text: str) -> list[dict[str, str]]:
     cards: list[dict[str, str]] = []
     i = 0
     while i + 5 < len(lines):
-        if lines[i] == "Jobs" and i > 20:
+        # Stop at the post-results "Jobs" footer only after cards have been found;
+        # onboarding banners above the search header can push the top "Jobs" heading past line 20.
+        if cards and lines[i] == "Jobs":
             break
         company = lines[i]
         title = lines[i + 1]

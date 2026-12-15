@@ -85,6 +85,7 @@ class JobRecord:
     source_quality_reason_codes: list[str] = field(default_factory=list)
     source_quality_prev_status: str = ""
     source_quality_recovered_at: str = ""
+    run_id: int | None = None
 
 
 @dataclass(slots=True)

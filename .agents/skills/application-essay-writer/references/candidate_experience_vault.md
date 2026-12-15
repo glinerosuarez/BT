@@ -49,7 +49,8 @@ This reference document contains verified factual experiences, metrics, technolo
   - **Framework Modernization**: Built and led team-wide adoption of a modular Python data transformation framework, replacing thousands of lines of legacy Java boilerplate and cutting maintenance overhead.
 
 ### D. Hackathons & Competitive AI Engineering
-- **Techstars Startup Weekend (SWUSC)** — **1st Place Winner**: Over a 54-hour sprint, built a multi-agent AI system that aggregated grant opportunities, matched small business profiles, and generated an end-to-end 17-page grant proposal for an actual client on the spot.
+- **Cal Hacks 13.0 — Spindle (Solo Build)**: Built a local-first, user-side email privacy gateway (`github.com/glinerosuarez/spindle`) sitting between Gmail/local mail and MCP-connected AI agents (Claude Code, Cursor). Implemented an MCP server (`stdio`, 5 tools), a 4-layer defense-in-depth pipeline (deterministic category denials, BeautifulSoup hidden-HTML injection detection, 6 regex heuristics + Llama 3.2/Muse classifier, and a 16-stage PII/Luhn redaction engine), a FastAPI + HTMX control-plane dashboard backed by SQLite WAL audit logs and a real-time human-in-the-loop approval queue, and a Claude-powered Policy Assistant with a loosening guard (68 passing tests).
+- **Techstars Startup Weekend (SWUSC)** — **1st Place Winner (GovClaw)**: Over a 54-hour sprint, built a multi-agent AI system that aggregated grant opportunities, matched small business profiles, and generated an end-to-end 17-page grant proposal for an actual client on the spot.
 - **SHPE National Convention Rockwell Automation Hackathon** — **National Finalist (Top 27 Nationwide)**: Selected as a national finalist heading to Indianapolis for designing an enterprise voice operations architecture for technical support featuring streaming STT with real-time PII redaction, a knowledge retrieval layer, zero-trust citations, and human-in-the-loop confirmation.
 
 ---

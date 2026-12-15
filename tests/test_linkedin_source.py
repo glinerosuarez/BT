@@ -8,10 +8,12 @@ from job_hunter.sources.linkedin import (
     LinkedInSource,
     _build_row,
     _canonical_linkedin_job_url,
+    _clean_company,
     _is_card_older_than_lookback,
     _is_external_ats_url,
     _is_linkedin_closed,
     _is_reposted_text,
+    _is_valid_company,
     _normalize_search_url,
     _parse_card_text,
     _parse_detail_text,
@@ -779,13 +781,119 @@ Be an early applicant · Posted 11 hours ago 11 hours ago"""
         self.assertFalse(parsed["is_reposted"])
 
     def test_clean_company_filters_alumni_and_works_here(self) -> None:
-        from job_hunter.sources.linkedin import _clean_company
+        from job_hunter.sources.linkedin import _clean_company, _is_valid_company
         self.assertEqual(_clean_company("1 company alumni works here"), "")
         self.assertEqual(_clean_company("1,045 school alumni work here"), "")
         self.assertEqual(_clean_company("Be an early applicant"), "")
+        self.assertEqual(_clean_company("Easy"), "")
+        self.assertEqual(_clean_company("Company"), "")
+        self.assertEqual(_clean_company("Remote"), "")
+        self.assertFalse(_is_valid_company("Easy"))
+        self.assertFalse(_is_valid_company("Company"))
+        self.assertFalse(_is_valid_company("Remote"))
         self.assertEqual(_clean_company("Boston Scientific"), "Boston Scientific")
         self.assertEqual(_clean_company("Google"), "Google")
+
+    def test_build_row_preserves_card_company_when_detail_has_noise(self) -> None:
+        card = {
+            "title": "Data Engineering Intern",
+            "company": "POET",
+            "location": "Sioux Falls, SD",
+            "url": "https://www.linkedin.com/jobs/view/4472794076",
+        }
+        # Simulate detail_text starting with filter bar noise
+        noisy_detail = """Company
+Easy
+Remote
+Past 24 hours
+About the job
+Join POET as a data engineering intern working on data pipelines with Python and SQL.
+"""
+        row = _build_row(
+            card=card,
+            detail_text=noisy_detail,
+            search_url="https://www.linkedin.com/jobs/search-results/?keywords=data+engineer+intern",
+            detail_fetch_attempted=True,
+            external_apply_url="",
+        )
+        self.assertIsNotNone(row)
+        assert row is not None
+        self.assertEqual(row["company"], "POET")
+        self.assertEqual(row["title"], "Data Engineering Intern")
+
+    def test_connection_badge_not_valid_company(self) -> None:
+        self.assertFalse(_is_valid_company("• 3rd+"))
+        self.assertFalse(_is_valid_company("• 2nd"))
+        self.assertFalse(_is_valid_company("1st"))
+        self.assertFalse(_is_valid_company("3rd+"))
+        self.assertEqual(_clean_company("• 3rd+"), "")
+        self.assertEqual(_clean_company("• 2nd"), "")
+        self.assertEqual(_clean_company("Datadog • 2nd"), "Datadog")
+
+    def test_build_row_ignores_connection_badge_company_in_detail(self) -> None:
+        card = {
+            "title": "Software Engineer",
+            "company": "Datadog",
+            "location": "New York, NY",
+            "url": "https://www.linkedin.com/jobs/view/123456",
+        }
+        detail = """Software Engineer
+• 2nd
+New York, NY
+About the job
+Datadog is looking for a Software Engineer.
+"""
+        row = _build_row(
+            card=card,
+            detail_text=detail,
+            search_url="https://www.linkedin.com/jobs/search-results/?keywords=software+engineer",
+            detail_fetch_attempted=True,
+            external_apply_url="",
+        )
+        self.assertIsNotNone(row)
+        assert row is not None
+        self.assertEqual(row["company"], "Datadog")
+
+    def test_fetch_search_page_skips_reposted_in_pane(self) -> None:
+        source = LinkedInSource(
+            search_urls=["https://www.linkedin.com/jobs/search"],
+            profile_dir="/tmp/fake_profile",
+            headless=True,
+            max_results=5,
+            page_timeout_seconds=5,
+            max_posting_age_days=2,
+            fetch_details=True,
+        )
+        mock_page = MagicMock()
+        mock_page.url = "https://www.linkedin.com/jobs/search-results/?keywords=data+engineer"
+        source._goto_linkedin_page = MagicMock()
+        source._load_search_candidates = MagicMock(return_value=[
+            {
+                "card_text": "Data Engineer Intern\nActivision\nSanta Monica, CA\nPosted 20 hours ago\n",
+                "card_url": "https://www.linkedin.com/jobs/view/4463959066",
+                "raw_index": 0,
+            }
+        ])
+        source.max_results = 5
+        source.max_posting_age_days = 2
+        source.fetch_details = True
+
+        locator_mock = MagicMock()
+        mock_page.locator.return_value.nth.return_value = locator_mock
+        source._extract_card_job_url = MagicMock(return_value="https://www.linkedin.com/jobs/view/4463959066")
+
+        def eval_side_effect(script):
+            if "repostRegex" in script and "minLeft" in script:
+                return {"is_reposted": True, "is_closed": False}
+            if "job-details" in script:
+                return "Job Description: Activision is looking for talented interns for summer 2027. All interns will receive meaningful work and mentoring. " * 3
+            return 0
+        mock_page.evaluate.side_effect = eval_side_effect
+
+        rows = source._fetch_search_page(mock_page, "https://www.linkedin.com/jobs/search-results/?keywords=data+engineer")
+        self.assertEqual(len(rows), 0)
 
 
 if __name__ == "__main__":
     unittest.main()
+

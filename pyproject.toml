@@ -12,6 +12,7 @@ dependencies = [
     "playwright>=1.60,<2",
     "patchright>=1.61,<2",
     "reportlab>=4.4,<5",
+    "typesafe-sdk>=0.7,<1",
 ]
 
 [project.optional-dependencies]

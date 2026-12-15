@@ -77,6 +77,13 @@ This reference contains canonical, pre-approved responses to real job and hackat
 - **Canonical Answer**:
 > At Perficient, I was tasked with optimizing a multi-terabyte scientific data processing pipeline on AWS EMR that suffered from 24-hour runtimes, frequent out-of-memory crashes, and high infrastructure costs. Profiling Spark execution plans revealed two core bottlenecks: severe partition data skew causing redundant shuffles, and reliance on PySpark’s low-level RDD API, which forced costly JVM-to-Python socket serialization and duplicate memory allocations. To fix this, I adopted Apache Arrow's columnar in-memory format to enable zero-copy vectorized data sharing between the JVM and Python runtimes, transitioned operations to DataFrames repartitioned by composite keys, and tuned worker memory allocation. This slashed batch runtime from 24 hours to under 1 hour and reduced monthly AWS EMR spend by $10,000. If I were approaching this project today, I would establish automated partition sizing and comprehensive pipeline instrumentation upfront to catch serialization overhead and partition skew dynamically during ingestion rather than retroactively tuning after cost overruns.
 
+### Q5.2: User-Side AI Privacy Gateway & MCP Security (Spindle — Cal Hacks 13.0)
+- **Question Patterns**: `"Tell us about an AI project you recently built"`, `"Describe an open-source or hackathon project"`, `"How do you secure AI agents or prevent prompt injections?"`
+- **Core Pillars**: Local-First MCP Privacy Gateway, 4-Layer Defense-in-Depth, BeautifulSoup Hidden-HTML Injection Detection, 16-Stage PII/Luhn Redaction, FastAPI + HTMX + SQLite WAL Control Plane, 68 Passing Tests.
+- **Words**: 155 | **Characters**: 1,105
+- **Canonical Answer**:
+> At Cal Hacks 13.0, I built Spindle solo: a local-first email privacy gateway that sits between a user's inbox and MCP-connected AI agents like Claude Code and Cursor. Giving agents direct mail access exposes OTPs, bank accounts, medical records, and hidden prompt injections, while enterprise DLP only protects companies deploying models. I built a Python MCP server over stdio exposing five governed tools backed by four defense layers: deterministic category denials for health and auth mail, a BeautifulSoup hidden-text extractor for concealed HTML injections, six regex heuristics with a small classifier, and a 16-stage redaction engine including Luhn-validated card masking. I paired it with SQLite WAL audit logs, a FastAPI and HTMX dashboard for real-time human-in-the-loop approvals, and a Claude Policy Assistant that flags edits that loosen privacy. The project ships with 68 passing tests and works across MCP clients without modifying the host agent.
+
 ---
 
 ## 6. Engineering Opinions & Philosophy

@@ -1,726 +1,1611 @@
 {
-    "question_overrides": [
-        {
-            "match_type": "contains",
-            "pattern": "in-office culture",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "willing and able to work in the office",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Please select the ethnicity which most accurately describes how you identify yourself.*",
-            "answer": "Hispanic or Latino"
-        },
-        {
-            "match_type": "regex",
-            "pattern": ".*conflict of interest.*",
-            "answer": "No"
-        },
-        {
-            "match_type": "regex",
-            "pattern": ".*minimum qualification.*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "regex",
-            "pattern": ".*active student.*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "regex",
-            "pattern": ".*source.*information influenced.*",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "regex",
-            "pattern": ".*available to start.*",
-            "answer": "05/18/2026"
-        },
-        {
-            "match_type": "regex",
-            "pattern": ".*military.*",
-            "answer": "No"
-        },
-
-
-
-
-
-
-
-
-        {
-            "match_type": "exact",
-            "pattern": "This is an on-site opportunity in Dallas, TX. Will you be able to report to this location?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Terms & Conditions*",
-            "answer": "I agree"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What country do you currently reside in?*",
-            "answer": "United States"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you have relevant internship experience at a proprietary trading firm?*",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Please re-confirm the university you currently attend *",
-            "answer": "University of Southern California"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Tell me about the most exciting project you've built (please type answer without AI)",
-            "answer": "Built an agentic document extraction pipeline to ingest ESG data from more than 1000 company reports, using a LangChain LLM orchestrator hosted on Google Agent Platform, fine-tuned vision-language models (VLMs), OCR models, and PyTorch-based deep learning workflows. Designed and deployed our evals approach, which included building eval datasets, using Phoenix to instrument agent calls with OpenTelemetry, computing metrics, and running experiments across versions to improve visibility into agent performance and make the system more truthful, increasing precision from 50% with our initial zero-shot approach to 80% with a RAG-based system."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What internship term(s) are you targeting? Please check all that apply*",
-            "answer": "Fall"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What is the duration of internship you are available to work full time, 40 hours/week? *",
-            "answer": "6 Months"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Depending on the needs of the role, we may have openings in multiple locations. Please choose which locations you are open to working in/relocating to. (Select all that apply) *",
-            "answer": "Santa Clara, CA"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Are you willing and able to work in the office 5 days a week? *",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "How did you hear about the role?*",
-            "answer": "Other (please specify)"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "If you selected \"Other,\" please specify how you heard about us",
-            "answer": "JobRight"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "I have read and understand the Export Control statement included in the job description above.*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "How Did You Hear About Us?*",
-            "answer": "A Job Board > LinkedIn"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Have you previously worked for CCC?*",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Are you currently enrolled in an accredited academic program (Associate\u2019s, Bachelor\u2019s, Master\u2019s, or PhD), and will you remain enrolled for the full duration of the internship?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Please select the veteran status which most accurately describes how you identify yourself.*",
-            "answer": "I am not a protected veteran"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Please select if you identify yourself as Hispanic or Latino.*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Have you completed at least one internship, apprenticeship, or comparable work experience in the field you are applying for? *",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Have you ever held, or do you currently hold, any leadership roles through employment, volunteer work, or university organizations such as clubs or societies? *",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Are you currently a member of any university organizations, such as clubs or societies?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Why are you interested in this specific role at Appian?*",
-            "answer": "I\u2019m interested in Appian because the role combines production software engineering with AI-powered automation, technical rigor, and collaboration on a platform used for mission-critical enterprise work. My experience building and evaluating LLM/RAG systems, full-stack AI workflows, and scalable data pipelines aligns with Appian\u2019s focus on reliable AI capabilities and high-quality engineering. I\u2019m particularly excited to contribute to real engineering work, learn through code reviews and mentorship, and use AI coding tools responsibly to improve development speed while maintaining correctness and maintainability."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "current cumulative GPA",
-            "answer": "3.7 or Higher"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Primary Mailing Address *",
-            "answer": "3030 Shrine Pl, Los Angeles, CA, 90007, USA"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Address Line 1*",
-            "answer": "3030 Shrine Pl"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Postal Code*",
-            "answer": "90007"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "County*",
-            "answer": "Los Angeles"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Are you over the age of 18?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Type to Add Skills*",
-            "answer": "Python || C++ || SQL || PyTorch || Apache Spark || Airflow || AWS || Docker || Kubernetes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "are you willing to complete a background check?",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "hear about us",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "how did you hear about",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "regex",
-            "pattern": "pronouns?",
-            "answer": "He, him, his"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "bound by any agreements with a current or former employer",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "signed any agreements with your current or former employer",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "will you also perform work (paid or unpaid) for any other company or entity",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "relatives or individuals with whom you have a close personal relationship employed by gdit",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "relatives or individuals with whom you have a close personal relationship in the organization to which you would be assigned",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "currently or formerly employed by a general dynamics company",
-            "answer": "none"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "currently providing services to any general dynamics information technology entity as an independent contractor",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "current, highest level of security clearance obtained",
-            "answer": "None"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "export control compliance information",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "are you willing to travel?*",
-            "answer": "75-100%"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "are you willing to relocate?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "what is your desired salary range?*",
-            "answer": "$50,000 - $65,000"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "have you ever worked for the u.s. government",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "worked in the last three (3) years for a foreign, state or local government agency",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "ever been debarred or suspended from participation in government contracting",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "ever been retained by the u.s. government",
-            "answer": "No"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "are you a resident of the state of maryland?*",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "consent to receive telephone calls and/or text messages from gdit",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "additional information about your current immigration status",
-            "answer": "F1-CPT"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "start date month*",
-            "answer": "August"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "start date year*",
-            "answer": "2025"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "end date month*",
-            "answer": "December"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "end date year*",
-            "answer": "2027"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What are your strongest programming languages and technical areas? Please list specific languages, frameworks, and technologies you're proficient in (e.g., Go, Python, React, Kubernetes, LLMs, etc.).",
-            "answer": "Python is my strongest language, especially for backend data and AI systems, LLM orchestration, RAG pipelines, PyTorch workflows, and evaluation infrastructure. I also work with Java, C++, and SQL, and have experience building production data and backend services with Apache Spark, Airflow, AWS, GCP, Docker, Kubernetes, OpenSearch, and CI/CD. My strongest technical areas are agentic workflows, tool-calling systems, ML observability, data quality, and scalable data pipelines."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Describe a product or system you built from scratch (0-to-1). Include: what you built, your specific contributions, the tech stack used, and the outcome or impact.",
-            "answer": "At Impatico, I built an agentic document-extraction system for ESG data from scratch. I designed the pipeline to ingest over 1,000 company reports and combined a LangChain-based LLM orchestrator on Google Agent Platform with OCR, fine-tuned vision-language models, and PyTorch workflows. I also built the evaluation approach: creating eval datasets, instrumenting agent calls with Phoenix and OpenTelemetry, and running experiments across versions. The result improved extraction precision from roughly 50% with the initial zero-shot approach to 80% with a RAG-based system, while making performance and failure modes much more observable."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Why are you interested in joining an early-stage startup like Serval, and what excites you about this specific role?",
-            "answer": "I am interested in an early-stage startup because I want to work close to the product and the engineering decisions that determine whether it succeeds. Serval's focus on agents that reason over real workflows and take action across systems strongly matches my experience building LLM orchestration, RAG, MCP tool-calling, evaluation, and production data systems. I am especially excited by the opportunity to contribute backend code that ships to customers while learning from a founding team building an AI-native automation platform."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What motivates you to pursue an opportunity with Walleye Capital?*",
-            "answer": "I am interested in Walleye Capital because the role combines large-scale data work, quantitative analysis, and infrastructure used in live decision-making. My background includes building anomaly detection systems, evaluation infrastructure, and high-volume data pipelines on AWS and Spark, and I am interested in applying that foundation in an environment where analytical rigor and fast iteration both matter. I am also drawn to the chance to work closely with experienced researchers and engineers while contributing to projects that support real trading and risk workflows."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you have experience with LLMs?",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Have you built a personal project using LLM\u2019s?",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What are some AI specific technologies you are comfortable with?",
-            "answer": "I'm comfortable with Python, PyTorch, LangChain, RAG systems, LLM orchestration and tool-calling workflows, OCR and vision-language models, agent evaluation with Phoenix and OpenTelemetry, and deploying AI workloads on GCP and AWS."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Why do you want to work at Notion?",
-            "answer": "I want to work at Notion because it is building software that makes knowledge work clearer and less fragmented, while treating AI as part of the product rather than a separate feature. I've built LLM-based systems for document extraction and data workflows, including evaluation infrastructure that improved precision from 50% to 80%. I'd value applying that experience to product engineering problems where reliability, usability, and thoughtful tradeoffs matter."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Please indicate all of the locations that you would be interested in relocating to for this position.",
-            "answer": "New York, NY || San Francisco, CA"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "How many prior internships have you had?",
-            "answer": "3+"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What type of engineering role are you interested in?",
-            "answer": "Data || AI || Infra"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "First example:*",
-            "answer": "Built an agentic ESG document-extraction pipeline processing 1,000+ company reports with LangChain orchestration, fine-tuned vision-language models, OCR, and PyTorch workflows."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "First example:",
-            "answer": "Built an agentic ESG document-extraction pipeline processing 1,000+ company reports with LangChain orchestration, fine-tuned vision-language models, OCR, and PyTorch workflows."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Second example:",
-            "answer": "Designed evaluation infrastructure for that pipeline, including curated eval datasets and OpenTelemetry/Phoenix instrumentation; improved precision from 50% with zero-shot extraction to 80% using RAG."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Second example:",
-            "answer": "Designed evaluation infrastructure for that pipeline, including curated eval datasets and OpenTelemetry/Phoenix instrumentation; improved precision from 50% with zero-shot extraction to 80% using RAG."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Third example:",
-            "answer": "Built an IoT anomaly-detection pipeline at EPAM that caught 95% of incorrect records before production, improving data quality for a SaaS platform."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Third example:",
-            "answer": "Built an IoT anomaly-detection pipeline at EPAM that caught 95% of incorrect records before production, improving data quality for a SaaS platform."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Fourth example:",
-            "answer": "Optimized Spark workloads processing terabytes of scientific data from nearly one day to under one hour, reducing AWS EMR costs by about $10,000 per month."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Fourth example:",
-            "answer": "Optimized Spark workloads processing terabytes of scientific data from nearly one day to under one hour, reducing AWS EMR costs by about $10,000 per month."
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Do you have prior internship or co-op experience?*",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "What intern season are you interested in?*",
-            "answer": "Summer 2026 (May - August)"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Ideal start date in office",
-            "answer": "May 15, 2026"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Ideal start date in office",
-            "answer": "May 15, 2026"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "I understand that this position requires me to work on-site. *",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "Address Line 1 *",
-            "answer": "3030 Shrine Pl"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "address line 1 *",
-            "answer": "3030 Shrine Pl"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "ZIP Code *",
-            "answer": "90007"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "ZIP Code*",
-            "answer": "90007"
-        },
-        {
-            "match_type": "exact",
-            "pattern": "County *",
-            "answer": "Los Angeles"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "how did you hear of this opportunity",
-            "answer": "LinkedIn"
-        },
-
-        {
-            "match_type": "contains",
-            "pattern": "related to a current or previous employee",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "ever worked for one gas",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "convicted of, pled guilty or no contest",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "currently working for a government agency",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "wish to be considered for other opportunities",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "how you heard about Zipline",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "available for a full-time onsite internship this summer",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Why are you interested in becoming an Enterprise Systems Software Engineering Intern",
-            "answer": "Building high-availability software that coordinates autonomous logistics at scale requires high-throughput data contracts, parts traceability, and continuous observability. The operational software powering manufacturing execution and supply chain reliability is the nervous system of Zipline’s fleet. With my background in building resilient data pipelines at Perficient and EPAM and designing observable backend systems with OpenTelemetry, I want to take ownership of core product domains, eliminate manual bottlenecks, and help ensure 99.9% uptime as Zipline scales to fulfill deliveries every 30 seconds worldwide."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "project where something didn’t work as expected",
-            "answer": "At EPAM, while building an ingestion pipeline for high-velocity IoT telemetry data, unexpected schema drifts, out-of-order timestamps, and misrouted messages from upstream Kafka topics caused corrupted aggregations and silent failures in downstream analytics dashboards. The system broke when firmware updates introduced unannounced payload variations and upstream producer services sent records to incorrect topics. To resolve this, I instrumented distributed tracing and consumer group metrics to isolate failure boundaries and track message origins. I then designed an automated schema validation and anomaly detection staging layer with dead-letter queue routing. This intercepted malformed payloads and misrouted Kafka events before they reached production stores, catching 95% of invalid records upstream while automatically alerting engineering teams to schema mismatches and topic routing errors."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Describe a recent project where you used AI tools while building software",
-            "answer": "At Impatico, I built an agentic document extraction system to process operational and ESG data from over 1,000 corporate reports. The task was to leverage frontier LLMs to automate schema mapping across unstructured filings while guaranteeing strict data accuracy. I applied spec-driven development and context engineering to bound tool schemas, structure prompts, and eliminate ambiguity for coding and orchestration agents. Where AI accelerated boilerplate generation and multi-modal layout parsing, my engineering judgment was essential for building the evaluation infrastructure: I instrumented agent execution traces with Phoenix and OpenTelemetry, implemented deterministic validation rules to block numerical hallucinations, and designed hybrid RAG retrieval to close feedback loops. As a result, extraction precision increased from 50% with zero-shot prompting to 80% with our validated agentic pipeline. This project proved that agent reliability is not about raw model generation, but about enforcing strict context engineering, curated tool interfaces, and continuous evaluation guardrails."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "most technically challenging project you’ve built",
-            "answer": "At Perficient, I was tasked with optimizing a multi-terabyte scientific data processing pipeline on AWS EMR that suffered from 24-hour runtimes, frequent out-of-memory crashes, and high infrastructure costs. Profiling Spark execution plans revealed two core bottlenecks: severe partition data skew causing redundant shuffles, and reliance on PySpark’s low-level RDD API, which forced costly JVM-to-Python socket serialization and duplicate memory allocations. To fix this, I adopted Apache Arrow's columnar in-memory format to enable zero-copy vectorized data sharing between the JVM and Python runtimes, transitioned operations to DataFrames repartitioned by composite keys, and tuned worker memory allocation. This slashed batch runtime from 24 hours to under 1 hour and reduced monthly AWS EMR spend by $10,000. If I were approaching this project today, I would establish automated partition sizing and comprehensive pipeline instrumentation upfront to catch serialization overhead and partition skew dynamically during ingestion rather than retroactively tuning after cost overruns."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "current work authorization status in the United States",
-            "answer": "I am legally authorized to work for any employer in the United States."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Voluntary Self-Identification - Disability",
-            "answer": "No, I do not have a disability, and have not had one in the past"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Voluntary Self-Identification - Veteran",
-            "answer": "I am not a protected veteran"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Please re-confirm your expected graduation date",
-            "answer": "August 2027 - December 2027"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "What country do you currently reside in",
-            "answer": "United States of America"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "which US state do you reside in",
-            "answer": "California"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Are you legally authorized to work in the country where this role is based",
-            "answer": "Yes, I am authorized to work in this country for any employer"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Will you now or in the future require employer sponsorship for work authorization in this country",
-            "answer": "No, I will not require sponsorship now or in the future to work in this country"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "What are your preferred pronouns",
-            "answer": "He/Him"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "How did you hear about DV Trading",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Terms & Conditions",
-            "answer": "Yes, I have read and agree to DV Trading's Privacy Policy."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Are you Hispanic/Latino",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "will not disclose or use",
-            "answer": "I agree"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "employee of any Government",
-            "answer": "No"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "retaining your Candidate profile",
-            "answer": "I consent"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "communication method would you like us to use",
-            "answer": "Email"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "What is your current overall GPA",
-            "answer": "3.5 - 4.0"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "strong interest in a GE Vernova segment",
-            "answer": "Electrification"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "willing to work in the office",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Tell us how you heard about Zipline and this job",
-            "answer": "LinkedIn"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "available for a full-time onsite internship this summer",
-            "answer": "Yes"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Why are you interested in becoming an Enterprise Systems",
-            "answer": "I am deeply inspired by Zipline’s mission to provide instant, equal access to vital medical supplies, food, and goods across the globe through autonomous logistics. What excites me about the Enterprise Systems team is the opportunity to work at the intersection of high-availability distributed software and mission-critical physical operations. The operational software powering manufacturing execution, parts traceability, and supply chain reliability is the nervous system of Zipline’s fleet. With my background in building resilient data pipelines at Perficient and EPAM and designing observable backend systems with OpenTelemetry, I want to take ownership of core product domains, eliminate manual bottlenecks, and help ensure 99.9% uptime as Zipline scales to deliver every 30 seconds worldwide."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Tell us about a project where something didn’t work as expected",
-            "answer": "At EPAM, while building an ingestion pipeline for high-velocity IoT telemetry data, we noticed unexpected schema drifts and out-of-order timestamps from field sensors causing corrupted aggregations and silent failures in downstream analytics dashboards. The existing system assumed semi-static schemas, which broke when hardware firmware updates rolled out. To resolve this, I first instrumented detailed metrics and log tracing to isolate the exact points of failure. I then designed an automated schema validation and anomaly detection staging layer with dead-letter queue routing. This intercepted malformed payloads before they reached production stores and caught 95% of invalid records upstream, while automatically alerting engineers to new firmware schema variations."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Describe a recent project where you used AI tools while building software",
-            "answer": "At Impatico, I built an automated document extraction pipeline leveraging Vision-Language Models (VLMs) and LLM orchestrators to ingest ESG and operational data from thousands of complex corporate reports. AI tools were exceptionally helpful for initial layout parsing, text extraction from unstructured tables, and drafting semantic schema mappings across disparate document formats. However, critical engineering judgment was essential for building the evaluation framework: I used Phoenix and OpenTelemetry to trace and benchmark model outputs, set deterministic validation boundaries to reject hallucinations on numerical compliance data, and engineered hybrid retrieval (RAG) strategies that increased precision from 50% to 80% while keeping latency and inference costs bounded."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Tell us about the most technically challenging project you’ve built",
-            "answer": "At Perficient, I was tasked with optimizing a multi-terabyte scientific data processing pipeline on AWS EMR that was taking nearly 24 hours per batch run, frequently failing due to memory pressure, and incurring significant cloud costs. I analyzed Spark execution plans to identify severe data skew and unnecessary shuffle operations. I repartitioned datasets using composite keys, tuned memory allocation parameters, and transitioned repetitive PySpark logic into a streamlined, reusable framework. This slashed runtime to under 1 hour and reduced monthly EMR costs by $10,000. If I were doing this project today, I would establish automated partition sizing and OpenTelemetry-based job profiling upfront to detect skew dynamically during ingestion rather than retroactively tuning after cost overruns."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "current work authorization status in the United States",
-            "answer": "I am legally authorized to work for any employer in the United States."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "based in the SF Bay Area, or ready to relocate",
-            "answer": "Yes - I can relocate within 1–2 months (if offered the role)"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Have you worked with any startups previously",
-            "answer": "Yes, at Impatico (seed-stage AI startup), I built end-to-end multimodal data extraction pipelines using Vision-Language Models (VLMs) and LLM orchestrators. I owned the core ingestion pipeline, engineered hybrid RAG retrieval that increased precision from 50% to 80%, and built evaluation benchmarks with Phoenix and OpenTelemetry to ensure deterministic reliability and sub-second response times. I thrive in high-autonomy environments where engineers iterate and ship fast."
-        },
-        {
-            "match_type": "contains",
-            "pattern": "What is your current visa status",
-            "answer": "US Citizen / Permanent Resident (Authorized to work for any US employer without sponsorship)"
-        },
-        {
-            "match_type": "contains",
-            "pattern": "Still Student",
-            "answer": "true"
-        }
-    ],
-
-
-
-
-
-
-
-
-
-
-
-
-
-    "field_defaults": {
-        "ai_resume_screening_opt_in": true,
-        "close_personal_relationship": false,
-        "company_client_relationship": false,
-        "previous_employers": "EPAM || Perficient || Impatico",
-        "pursue_cpa": false,
-        "valid_drivers_license": true,
-        "veteran_status": false,
-        "gender": "Male",
-        "race_ethnicity": "Hispanic or Latino",
-        "disability_status": false,
-        "street_address": "3030 Shrine Pl",
-        "address_line_1": "3030 Shrine Pl",
-        "address_line_2": "Apt 212",
-        "apartment": "Apt 212",
-        "zip_code": "90007",
-        "postal_code": "90007",
-        "county": "Los Angeles",
-        "available_start_date": "05/18/2026"
+  "question_overrides": [
+    {
+      "match_type": "contains",
+      "pattern": "located in or near to the city of the advertised role",
+      "answer": "Yes, I am willing to relocate at my own expense"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how soon would you be available to start",
+      "answer": "Immediately available"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Additional Information for California Residents",
+      "answer": "Accept"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Degree Status - Please identify your highest degree",
+      "answer": "MS currently pursuing"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "How did you hear about this job",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "certify that all information provided in this application is true",
+      "answer": "I agree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "ASM may work with technologies subject to U.S. export control regulations. The following questions are being asked to comply with the regulation. This is required for all ASM positions, regardless of work location. This information will not be used for any other purpose than export controls. You may read more about this here: U.S. Export Administration Regulation (EAR) 15 C.F.R. § 730 -774. Please, select which option applies to you.*",
+      "answer": "U.S. Lawful Permanent Resident (Greencard holder)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "select the country where you hold citizenship",
+      "answer": "United States"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever relinquished, abandoned, or lost citizenship, nationality or permanent residence in the country identified in the previous question?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been employed with ASM before?*",
+      "answer": "I have NEVER been employed by ASM"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you been convicted of a misdemeanor or a felony in the past 7 years?*",
+      "answer": "No, I have not been convicted of a misdemeanor or felony"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I opt-in to receive occasional messages and/or emails from ASM with relevant career opportunities and other news.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I hereby authorize ASM to contact, obtain and verify the accuracy of information contained in this application from all previous employers, educational institutions and other sources.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I have read and agree to the Privacy notice and Terms of use.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you legally authorized to work in this country?*",
+      "answer": "I am authorized to work in this country for any employer"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How would you describe your gender?",
+      "answer": "Man"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How would you describe your racial/ethnic background? (mark all that apply)",
+      "answer": "Hispanic or Latino"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a veteran or active member of the United States Armed Forces?",
+      "answer": "Non-Veteran"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "By checking this box, I consent to ASM collecting, storing, and processing my responses to the demographic data surveys above.",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What degree are you currently enrolled in",
+      "answer": "Master's"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "HiredScore",
+      "answer": "I agree to HiredScore (AI) being used to help prioritize review of my application. Hiring decisions are made by people."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "aiming to complete my degree in either Fall 2027 or Spring 2028",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you possess a valid residency permit in the country for which the position resides?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you possess a valid work permit in the country for which the position resides?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "valid work permit in the country for which the position resides",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Select the brands you are interested in working with",
+      "answer": "FOX Technology"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What is your preferred location type",
+      "answer": "Hybrid - role is expected to be both remote and in office a few times a week"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What days/times are you available to work",
+      "answer": "I am available anytime"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Will you be enrolled in a degree program for the intern cycle",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "northeastern university",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "street address",
+      "answer": "3030 Shrine Pl"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "address line 2",
+      "answer": "Apt 212"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your current U.S. work authorization status?",
+      "answer": "F-1 (CPT)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "valid up to",
+      "answer": "12/31/2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "confirm that the responses provided to the questions above are accurate and truthful",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "agree to be contacted in future",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "relative or are in a relationship",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "role description",
+      "answer": "Built an agentic document extraction pipeline to ingest ESG data from more than 1,000 company reports, owning the Python orchestration layer, workflow execution, and downstream data processing. Designed and deployed the team's evals approach by building datasets, instrumenting agent calls with Phoenix and OpenTelemetry, and running evaluation experiments across versions."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "in-office culture",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "willing and able to work in the office",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select the ethnicity which most accurately describes how you identify yourself.*",
+      "answer": "Hispanic or Latino"
+    },
+    {
+      "match_type": "regex",
+      "pattern": ".*conflict of interest.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "regex",
+      "pattern": ".*minimum qualification.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "regex",
+      "pattern": ".*active student.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "regex",
+      "pattern": ".*source.*information influenced.*",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "regex",
+      "pattern": ".*available to start.*",
+      "answer": "05/18/2026"
+    },
+    {
+      "match_type": "regex",
+      "pattern": ".*military.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This is an on-site opportunity in Dallas, TX. Will you be able to report to this location?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Terms & Conditions*",
+      "answer": "I agree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What country do you currently reside in?*",
+      "answer": "United States"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have relevant internship experience at a proprietary trading firm?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please re-confirm the university you currently attend *",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Tell me about the most exciting project you've built (please type answer without AI)",
+      "answer": "Built an agentic document extraction pipeline to ingest ESG data from more than 1000 company reports, using a LangChain LLM orchestrator hosted on Google Agent Platform, fine-tuned vision-language models (VLMs), OCR models, and PyTorch-based deep learning workflows. Designed and deployed our evals approach, which included building eval datasets, using Phoenix to instrument agent calls with OpenTelemetry, computing metrics, and running experiments across versions to improve visibility into agent performance and make the system more truthful, increasing precision from 50% with our initial zero-shot approach to 80% with a RAG-based system."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What internship term(s) are you targeting? Please check all that apply*",
+      "answer": "Fall"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is the duration of internship you are available to work full time, 40 hours/week? *",
+      "answer": "6 Months"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Depending on the needs of the role, we may have openings in multiple locations. Please choose which locations you are open to working in/relocating to. (Select all that apply) *",
+      "answer": "Santa Clara, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you willing and able to work in the office 5 days a week? *",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How did you hear about the role?*",
+      "answer": "Other (please specify)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If you selected \"Other,\" please specify how you heard about us",
+      "answer": "JobRight"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I have read and understand the Export Control statement included in the job description above.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How Did You Hear About Us?*",
+      "answer": "A Job Board > LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you previously worked for CCC?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently enrolled in an accredited academic program (Associate’s, Bachelor’s, Master’s, or PhD), and will you remain enrolled for the full duration of the internship?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select the veteran status which most accurately describes how you identify yourself.*",
+      "answer": "I am not a protected veteran"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please select if you identify yourself as Hispanic or Latino.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you completed at least one internship, apprenticeship, or comparable work experience in the field you are applying for? *",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever held, or do you currently hold, any leadership roles through employment, volunteer work, or university organizations such as clubs or societies? *",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently a member of any university organizations, such as clubs or societies?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why are you interested in this specific role at Appian?*",
+      "answer": "I’m interested in Appian because the role combines production software engineering with AI-powered automation, technical rigor, and collaboration on a platform used for mission-critical enterprise work. My experience building and evaluating LLM/RAG systems, full-stack AI workflows, and scalable data pipelines aligns with Appian’s focus on reliable AI capabilities and high-quality engineering. I’m particularly excited to contribute to real engineering work, learn through code reviews and mentorship, and use AI coding tools responsibly to improve development speed while maintaining correctness and maintainability."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "current cumulative GPA",
+      "answer": "3.7 or Higher"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Primary Mailing Address *",
+      "answer": "3030 Shrine Pl, Los Angeles, CA, 90007, USA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Address Line 1*",
+      "answer": "3030 Shrine Pl"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Postal Code*",
+      "answer": "90007"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "County*",
+      "answer": "Los Angeles"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you over the age of 18?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Type to Add Skills*",
+      "answer": "Python || C++ || SQL || PyTorch || Apache Spark || Airflow || AWS || Docker || Kubernetes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "are you willing to complete a background check?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "hear about us",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how did you hear about",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "regex",
+      "pattern": "pronouns?",
+      "answer": "He, him, his"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "bound by any agreements with a current or former employer",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "signed any agreements with your current or former employer",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "will you also perform work (paid or unpaid) for any other company or entity",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "relatives or individuals with whom you have a close personal relationship employed by gdit",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "relatives or individuals with whom you have a close personal relationship in the organization to which you would be assigned",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "currently or formerly employed by a general dynamics company",
+      "answer": "none"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "currently providing services to any general dynamics information technology entity as an independent contractor",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "current, highest level of security clearance obtained",
+      "answer": "None"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "export control compliance information",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "are you willing to travel?*",
+      "answer": "75-100%"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "are you willing to relocate?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "what is your desired salary range?*",
+      "answer": "$50,000 - $65,000"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "have you ever worked for the u.s. government",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "worked in the last three (3) years for a foreign, state or local government agency",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "ever been debarred or suspended from participation in government contracting",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "ever been retained by the u.s. government",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "are you a resident of the state of maryland?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "consent to receive telephone calls and/or text messages from gdit",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "additional information about your current immigration status",
+      "answer": "F1-CPT"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "start date month*",
+      "answer": "August"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "start date year*",
+      "answer": "2025"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "end date month*",
+      "answer": "December"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "end date year*",
+      "answer": "2027"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What are your strongest programming languages and technical areas? Please list specific languages, frameworks, and technologies you're proficient in (e.g., Go, Python, React, Kubernetes, LLMs, etc.).",
+      "answer": "Python is my strongest language, especially for backend data and AI systems, LLM orchestration, RAG pipelines, PyTorch workflows, and evaluation infrastructure. I also work with Java, C++, and SQL, and have experience building production data and backend services with Apache Spark, Airflow, AWS, GCP, Docker, Kubernetes, OpenSearch, and CI/CD. My strongest technical areas are agentic workflows, tool-calling systems, ML observability, data quality, and scalable data pipelines."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Describe a product or system you built from scratch (0-to-1). Include: what you built, your specific contributions, the tech stack used, and the outcome or impact.",
+      "answer": "At Impatico, I built an agentic document-extraction system for ESG data from scratch. I designed the pipeline to ingest over 1,000 company reports and combined a LangChain-based LLM orchestrator on Google Agent Platform with OCR, fine-tuned vision-language models, and PyTorch workflows. I also built the evaluation approach: creating eval datasets, instrumenting agent calls with Phoenix and OpenTelemetry, and running experiments across versions. The result improved extraction precision from roughly 50% with the initial zero-shot approach to 80% with a RAG-based system, while making performance and failure modes much more observable."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why are you interested in joining an early-stage startup like Serval, and what excites you about this specific role?",
+      "answer": "I am interested in an early-stage startup because I want to work close to the product and the engineering decisions that determine whether it succeeds. Serval's focus on agents that reason over real workflows and take action across systems strongly matches my experience building LLM orchestration, RAG, MCP tool-calling, evaluation, and production data systems. I am especially excited by the opportunity to contribute backend code that ships to customers while learning from a founding team building an AI-native automation platform."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What motivates you to pursue an opportunity with Walleye Capital?*",
+      "answer": "I am interested in Walleye Capital because the role combines large-scale data work, quantitative analysis, and infrastructure used in live decision-making. My background includes building anomaly detection systems, evaluation infrastructure, and high-volume data pipelines on AWS and Spark, and I am interested in applying that foundation in an environment where analytical rigor and fast iteration both matter. I am also drawn to the chance to work closely with experienced researchers and engineers while contributing to projects that support real trading and risk workflows."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have experience with LLMs?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you built a personal project using LLM’s?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What are some AI specific technologies you are comfortable with?",
+      "answer": "I'm comfortable with Python, PyTorch, LangChain, RAG systems, LLM orchestration and tool-calling workflows, OCR and vision-language models, agent evaluation with Phoenix and OpenTelemetry, and deploying AI workloads on GCP and AWS."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why do you want to work at Notion?",
+      "answer": "I want to work at Notion because it is building software that makes knowledge work clearer and less fragmented, while treating AI as part of the product rather than a separate feature. I've built LLM-based systems for document extraction and data workflows, including evaluation infrastructure that improved precision from 50% to 80%. I'd value applying that experience to product engineering problems where reliability, usability, and thoughtful tradeoffs matter."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please indicate all of the locations that you would be interested in relocating to for this position.",
+      "answer": "New York, NY || San Francisco, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How many prior internships have you had?",
+      "answer": "3+"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What type of engineering role are you interested in?",
+      "answer": "Data || AI || Infra"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "First example:*",
+      "answer": "Built an agentic ESG document-extraction pipeline processing 1,000+ company reports with LangChain orchestration, fine-tuned vision-language models, OCR, and PyTorch workflows."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "First example:",
+      "answer": "Built an agentic ESG document-extraction pipeline processing 1,000+ company reports with LangChain orchestration, fine-tuned vision-language models, OCR, and PyTorch workflows."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Second example:",
+      "answer": "Designed evaluation infrastructure for that pipeline, including curated eval datasets and OpenTelemetry/Phoenix instrumentation; improved precision from 50% with zero-shot extraction to 80% using RAG."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Second example:",
+      "answer": "Designed evaluation infrastructure for that pipeline, including curated eval datasets and OpenTelemetry/Phoenix instrumentation; improved precision from 50% with zero-shot extraction to 80% using RAG."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Third example:",
+      "answer": "Built an IoT anomaly-detection pipeline at EPAM that caught 95% of incorrect records before production, improving data quality for a SaaS platform."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Third example:",
+      "answer": "Built an IoT anomaly-detection pipeline at EPAM that caught 95% of incorrect records before production, improving data quality for a SaaS platform."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Fourth example:",
+      "answer": "Optimized Spark workloads processing terabytes of scientific data from nearly one day to under one hour, reducing AWS EMR costs by about $10,000 per month."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Fourth example:",
+      "answer": "Optimized Spark workloads processing terabytes of scientific data from nearly one day to under one hour, reducing AWS EMR costs by about $10,000 per month."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have prior internship or co-op experience?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What intern season are you interested in?*",
+      "answer": "Summer 2027 (May - August)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Ideal start date in office",
+      "answer": "May 17, 2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Ideal start date in office",
+      "answer": "May 17, 2027"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I understand that this position requires me to work on-site. *",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Address Line 1 *",
+      "answer": "3030 Shrine Pl"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "address line 1 *",
+      "answer": "3030 Shrine Pl"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "ZIP Code *",
+      "answer": "90007"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "ZIP Code*",
+      "answer": "90007"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "County *",
+      "answer": "Los Angeles"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how did you hear of this opportunity",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "related to a current or previous employee",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "ever worked for one gas",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "convicted of, pled guilty or no contest",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "currently working for a government agency",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "wish to be considered for other opportunities",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "how you heard about Zipline",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "available for a full-time onsite internship this summer",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Why are you interested in becoming an Enterprise Systems Software Engineering Intern",
+      "answer": "Building high-availability software that coordinates autonomous logistics at scale requires high-throughput data contracts, parts traceability, and continuous observability. The operational software powering manufacturing execution and supply chain reliability is the nervous system of Zipline’s fleet. With my background in building resilient data pipelines at Perficient and EPAM and designing observable backend systems with OpenTelemetry, I want to take ownership of core product domains, eliminate manual bottlenecks, and help ensure 99.9% uptime as Zipline scales to fulfill deliveries every 30 seconds worldwide."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "project where something didn’t work as expected",
+      "answer": "At EPAM, while building an ingestion pipeline for high-velocity IoT telemetry data, unexpected schema drifts, out-of-order timestamps, and misrouted messages from upstream Kafka topics caused corrupted aggregations and silent failures in downstream analytics dashboards. The system broke when firmware updates introduced unannounced payload variations and upstream producer services sent records to incorrect topics. To resolve this, I instrumented distributed tracing and consumer group metrics to isolate failure boundaries and track message origins. I then designed an automated schema validation and anomaly detection staging layer with dead-letter queue routing. This intercepted malformed payloads and misrouted Kafka events before they reached production stores, catching 95% of invalid records upstream while automatically alerting engineering teams to schema mismatches and topic routing errors."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Describe a recent project where you used AI tools while building software",
+      "answer": "At Impatico, I built an agentic document extraction system to process operational and ESG data from over 1,000 corporate reports. The task was to leverage frontier LLMs to automate schema mapping across unstructured filings while guaranteeing strict data accuracy. I applied spec-driven development and context engineering to bound tool schemas, structure prompts, and eliminate ambiguity for coding and orchestration agents. Where AI accelerated boilerplate generation and multi-modal layout parsing, my engineering judgment was essential for building the evaluation infrastructure: I instrumented agent execution traces with Phoenix and OpenTelemetry, implemented deterministic validation rules to block numerical hallucinations, and designed hybrid RAG retrieval to close feedback loops. As a result, extraction precision increased from 50% with zero-shot prompting to 80% with our validated agentic pipeline. This project proved that agent reliability is not about raw model generation, but about enforcing strict context engineering, curated tool interfaces, and continuous evaluation guardrails."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "most technically challenging project you’ve built",
+      "answer": "At Perficient, I was tasked with optimizing a multi-terabyte scientific data processing pipeline on AWS EMR that suffered from 24-hour runtimes, frequent out-of-memory crashes, and high infrastructure costs. Profiling Spark execution plans revealed two core bottlenecks: severe partition data skew causing redundant shuffles, and reliance on PySpark’s low-level RDD API, which forced costly JVM-to-Python socket serialization and duplicate memory allocations. To fix this, I adopted Apache Arrow's columnar in-memory format to enable zero-copy vectorized data sharing between the JVM and Python runtimes, transitioned operations to DataFrames repartitioned by composite keys, and tuned worker memory allocation. This slashed batch runtime from 24 hours to under 1 hour and reduced monthly AWS EMR spend by $10,000. If I were approaching this project today, I would establish automated partition sizing and comprehensive pipeline instrumentation upfront to catch serialization overhead and partition skew dynamically during ingestion rather than retroactively tuning after cost overruns."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "current work authorization status in the United States",
+      "answer": "I am legally authorized to work for any employer in the United States."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Voluntary Self-Identification - Disability",
+      "answer": "No, I do not have a disability, and have not had one in the past"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Voluntary Self-Identification - Veteran",
+      "answer": "I am not a protected veteran"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Please re-confirm your expected graduation date",
+      "answer": "August 2027 - December 2027"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What country do you currently reside in",
+      "answer": "United States of America"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "which US state do you reside in",
+      "answer": "California"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Are you legally authorized to work in the country where this role is based",
+      "answer": "Yes, I am authorized to work in this country for any employer"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Will you now or in the future require employer sponsorship for work authorization in this country",
+      "answer": "No, I will not require sponsorship now or in the future to work in this country"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What are your preferred pronouns",
+      "answer": "He/Him"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "How did you hear about DV Trading",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Terms & Conditions",
+      "answer": "Yes, I have read and agree to DV Trading's Privacy Policy."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Are you Hispanic/Latino",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "will not disclose or use",
+      "answer": "I agree"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "employee of any Government",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "retaining your Candidate profile",
+      "answer": "I consent"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "communication method would you like us to use",
+      "answer": "Email"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What is your current overall GPA",
+      "answer": "3.5 - 4.0"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "strong interest in a GE Vernova segment",
+      "answer": "Electrification"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "willing to work in the office",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Tell us how you heard about Zipline and this job",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "available for a full-time onsite internship this summer",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Why are you interested in becoming an Enterprise Systems",
+      "answer": "I am deeply inspired by Zipline’s mission to provide instant, equal access to vital medical supplies, food, and goods across the globe through autonomous logistics. What excites me about the Enterprise Systems team is the opportunity to work at the intersection of high-availability distributed software and mission-critical physical operations. The operational software powering manufacturing execution, parts traceability, and supply chain reliability is the nervous system of Zipline’s fleet. With my background in building resilient data pipelines at Perficient and EPAM and designing observable backend systems with OpenTelemetry, I want to take ownership of core product domains, eliminate manual bottlenecks, and help ensure 99.9% uptime as Zipline scales to deliver every 30 seconds worldwide."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Tell us about a project where something didn’t work as expected",
+      "answer": "At EPAM, while building an ingestion pipeline for high-velocity IoT telemetry data, we noticed unexpected schema drifts and out-of-order timestamps from field sensors causing corrupted aggregations and silent failures in downstream analytics dashboards. The existing system assumed semi-static schemas, which broke when hardware firmware updates rolled out. To resolve this, I first instrumented detailed metrics and log tracing to isolate the exact points of failure. I then designed an automated schema validation and anomaly detection staging layer with dead-letter queue routing. This intercepted malformed payloads before they reached production stores and caught 95% of invalid records upstream, while automatically alerting engineers to new firmware schema variations."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Describe a recent project where you used AI tools while building software",
+      "answer": "At Impatico, I built an automated document extraction pipeline leveraging Vision-Language Models (VLMs) and LLM orchestrators to ingest ESG and operational data from thousands of complex corporate reports. AI tools were exceptionally helpful for initial layout parsing, text extraction from unstructured tables, and drafting semantic schema mappings across disparate document formats. However, critical engineering judgment was essential for building the evaluation framework: I used Phoenix and OpenTelemetry to trace and benchmark model outputs, set deterministic validation boundaries to reject hallucinations on numerical compliance data, and engineered hybrid retrieval (RAG) strategies that increased precision from 50% to 80% while keeping latency and inference costs bounded."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Tell us about the most technically challenging project you’ve built",
+      "answer": "At Perficient, I was tasked with optimizing a multi-terabyte scientific data processing pipeline on AWS EMR that was taking nearly 24 hours per batch run, frequently failing due to memory pressure, and incurring significant cloud costs. I analyzed Spark execution plans to identify severe data skew and unnecessary shuffle operations. I repartitioned datasets using composite keys, tuned memory allocation parameters, and transitioned repetitive PySpark logic into a streamlined, reusable framework. This slashed runtime to under 1 hour and reduced monthly EMR costs by $10,000. If I were doing this project today, I would establish automated partition sizing and OpenTelemetry-based job profiling upfront to detect skew dynamically during ingestion rather than retroactively tuning after cost overruns."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "current work authorization status in the United States",
+      "answer": "I am legally authorized to work for any employer in the United States."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "based in the SF Bay Area, or ready to relocate",
+      "answer": "Yes - I can relocate within 1–2 months (if offered the role)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Have you worked with any startups previously",
+      "answer": "Yes, at Impatico (seed-stage AI startup), I built end-to-end multimodal data extraction pipelines using Vision-Language Models (VLMs) and LLM orchestrators. I owned the core ingestion pipeline, engineered hybrid RAG retrieval that increased precision from 50% to 80%, and built evaluation benchmarks with Phoenix and OpenTelemetry to ensure deterministic reliability and sub-second response times. I thrive in high-autonomy environments where engineers iterate and ship fast."
+    },
+    {
+      "match_type": "contains",
+      "pattern": "What is your current visa status",
+      "answer": "US Citizen / Permanent Resident (Authorized to work for any US employer without sponsorship)"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Still Student",
+      "answer": "true"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Will you in the future require immigration sponsorship by our company",
+      "answer": "No"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Applicant Privacy Acknowledgement",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "receive communications via SMS and/or WhatsApp",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "please indicate your most recent gpa",
+      "answer": "3.4 - 3.70"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "please indicate your degree of study",
+      "answer": "Masters/phD"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "please select and confirm your anticipated graduation date *",
+      "answer": "December 2027 - August 2028"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "please select and confirm your anticipated graduation date",
+      "answer": "December 2027 - August 2028"
+    },
+    {
+      "match_type": "contains",
+      "pattern": "Which ML/AI areas best reflect your strongest experience or interests",
+      "answer": "Generative AI, LLMs, fine-tuning, or post-training || AI agents, tool use, or agentic workflows || Evaluations, benchmarking, model quality, or experimentation"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why would you like to work at FOX?*",
+      "answer": "I'm drawn to FOX because it sits at the intersection of media innovation and large-scale engineering—a space where ML systems directly shape how millions consume content. At Impatico, I built an end-to-end agentic document extraction pipeline processing 1,000+ sustainability reports, improving structured extraction precision from 50% to 80% through hybrid retrieval and rigorous evaluation. At EPAM/Baker Hughes, I deployed real-time anomaly detection on Apache Kafka and Spark, catching 95% of invalid IoT records at ingress. FOX's commitment to emerging tech—AI/ML, data analytics, and real-world product impact—aligns perfectly with my experience building production pipelines that blend semantic retrieval, observability, and scalable data infrastructure. I'm excited to apply these skills to FOX's content and platform challenges."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What days/times are you available to work? Please note some of our opportunities have late night/early morning/weekend schedules.*",
+      "answer": "I am available anytime"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your preferred location type? All roles are US-based. Check all that apply.*",
+      "answer": "Hybrid - role is expected to be both remote and in office a few times a week"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Select the brands you are interested in working with. Check all that apply.*",
+      "answer": "FOX Technology"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What areas of the business are you most interested in? Check all that apply.*",
+      "answer": "Technology & Engineering"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I have United States government or public institution employment experience (federal, state, or local) either as an employee or contractor/consultant.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This position is based in San Francisco and requires being in-office 4x/week",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which track are you most interested in?",
+      "answer": "ML/AI Infrastructure"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which US state do you live in? Please answer \"N/A\" if not applicable.*",
+      "answer": "California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your expected compensation?*",
+      "answer": "50000"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a current employee of Bose Corporation or any of its affiliates?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you aware of any legal restrictions on your ability to accept and perform this job, such as an agreement with your current or former employer?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "General Motors will need to contact you throughout the recruitment process, this may include SMS/text messaging from GM and/or GM’s third party partners (message and data rates may apply.) Do you agree to communications via text message/SMS?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Search all open jobs",
+      "answer": "Intern - AI associate"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Date Available:*",
+      "answer": "01"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a current Corewell Health team member?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been discharged from employment?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have an employment or other financial relationship with (a) any vendor or supplier with which Corewell Health has or could in the future have a business relationship; or (b) an organization that competes with Corewell Health?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any agreements with another organization that may affect or restrict your employment with Corewell Health?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently excluded (voluntarily or involuntarily) from participation as a supplier or provider under Medicare, Medicaid or any other federal or state health care program?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently under investigation for any alleged conduct which could lead to exclusion as a supplier or provider under Medicare, Medicaid or any other federal or state health care program?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently under sanctions other than exclusions as a supplier or provider under Medicare, Medicaid or any other federal or state health care program?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any certifications or licenses pertinent to this position?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If you are a licensed professional, have you ever had or currently have any license infractions or pending investigations? License infractions include, but are not limited to:Professional misconduct (e.g., incompetence, negligence, substance abuse)Ethical or legal violations (e.g., patient boundary violations, falsifying documents, fraud, practicing without a valid license)*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How much experience do you have related to the job you are applying for? Please include years and months (example: 2 years, 7 months)*",
+      "answer": "2 years, 6 months"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I confirm my availability for a Summer 2027 (May/June start) Internship*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you of legal age to work in the country in which this position will be based?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Genmab operates in many different countries, and we keep your personal data based on your location's rules and regulations. In certain locations, however, you may choose to have Genmab keep your data longer to help support you with future employment opportunities. Please review the Genmab Job Applicant Privacy Notice and, if applicable, check the box to agree to Genmab extending the retention period and continued used of your personal data as explained more fully in the Notice.<a href=\"https://www.genmab.com/privacy/job-applicant-privacy-notice\" target=\"_blank\">Notice.</a>*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you or have you in the past been a contingent work or contractor for GLOBAL FOUNDRIES?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you applied to GLOBAL FOUNDRIES within the past 6 months?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you held an active U.S. security clearance within the last 2 years?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you applied on any previous occasions for employment in any capacity with Micron?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been terminated or asked to resign by any former employer for the following reasons:*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any plans to join the board of directors of a for-profit company prior to starting a job with Micron?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "In the last 5 years, have you been an employee of a U.S. federal, state, or local government?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Micron is required to comply with federal reporting regulations regarding those who seek employment with the company. We need to know whether you are a U.S. worker. A U.S. worker is defined by the U.S. Department of Labor as a 1) U.S. citizen, 2) U.S. national, 3) U.S. legal permanent resident, 4) refugee, or 5) person granted asylum. Are you in one of the above five groups?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "This is a hybrid role based in our Washington, DC office. Are you able to commute to the office on a regular basis as needed?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please specify the total number of years you have worked in roles relevant to this position?*",
+      "answer": "3"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Native Preferred Language*",
+      "answer": "English"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Login",
+      "answer": "gabriellinero"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "education Did You Graduate?",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Physical Address*",
+      "answer": "Los Angeles, CA, USA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What excites you about working as an ML intern at Flagship Pioneering?*",
+      "answer": "Flagship's polyintelligence model—pairing foundational science with AI to tackle genuinely out-of-distribution problems—directly mirrors the engineering challenges I've tackled hands-on. At Impatico, I built an end-to-end agentic document extraction pipeline over 1,000+ complex sustainability reports, pushing structured data extraction precision from 50% to 80% through regression eval datasets and hybrid retrieval (vector + BM25). At EPAM/Baker Hughes, I shipped Model Context Protocol microservices enabling natural language data querying over real-time industrial IoT streams. What excites me most is applying that same rigorous, systems-level thinking to scientific discovery problems where the search space is vast and failure modes are novel—exactly the kind of creative ML opportunity Flagship's ecosystem is designed to unlock."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What makes you qualified to be a Flagship Pioneering ML intern?*",
+      "answer": "My qualification sits at the intersection of rigorous ML engineering and out-of-distribution problem-solving. At Impatico, I engineered an end-to-end agentic document extraction pipeline over 1,000+ complex sustainability reports, building hybrid retrieval systems and eval regression datasets that pushed structured extraction precision from 50% to 80%. At EPAM/Baker Hughes, I implemented real-time IoT anomaly detection on Kafka and Spark catching 95% of invalid sensor records at ingress, and built MCP tool-calling microservices for natural language data querying. My M.S. in Computer Science from USC (GPA 3.67) provides the theoretical depth, while these production deployments demonstrate that I can creatively extend ML techniques beyond standard benchmarks to novel scientific domains—exactly the polyintelligence model Flagship pursues."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Provide 3-5 keywords or phrases that describe your specific expertise.*",
+      "answer": "Agentic AI Pipelines, Retrieval-Augmented Generation (RAG), Large Language Models (LLMs), Real-Time Data Engineering, ML Evaluation & Observability"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which computer type do you use; Mac, Linux or PC? *",
+      "answer": "Mac"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Language*",
+      "answer": "English"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Overall*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "To help us understand your preferences related to personal data and uses for future recruitment processes, are you an existing HP employee?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you located in US?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your availability for your HP assignment?*",
+      "answer": "Full-Time"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you interested in a full-time role within the next 12 months after the internship?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How many months are you available for this internship?*",
+      "answer": "3"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please specify details from your answer above (example: job board name, employee referrer's name, etc.)*",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Additional Information for California Residents:*",
+      "answer": "California Resident"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Degree Status - Please identify your highest degree. Received or the highest degree currently in progress. *",
+      "answer": "MS currently pursuing"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please identify your target internship dates. *",
+      "answer": "Spring/Summer 2027"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "If you selected “Other” please share more details.",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "In 1-3 sentences, tell us about one thing TRI is working on that you find exciting?",
+      "answer": "I find TRI's end-to-end learned driving stack — mapping raw pixels directly to trajectories — genuinely exciting because it mirrors the agentic pipeline thinking I've applied in my own work. At Impatico, I built retrieval-augmented pipelines that similarly collapsed multi-stage processing into a unified learned system, and seeing that philosophy applied to autonomous driving at scale is compelling. The convergence with Diffusion Policy and Large Behavior Models signals a step-change in how robust, generalizable autonomy can be achieved."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I hereby authorize ASM to contact, obtain and verify the accuracy of information contained in this application from all previous employers, educational institutions and references. I also release from liability ASM and its representatives for seeking, gathering and using such information to make employment decision and all other persons or organization for providing such information.\n\nI understand that ASM reserves the right to and I agree that it may inquire further on any matter bearing on the company’s export compliance obligations. In order to verify the information provided, I understand that ASM will require me to present an original document issued by a government agency confirming my citizenship / residency status as indicated above.\n\nI declare that the information provided in the employment application is true and complete. I understand that any misrepresentation and omission made by me on this application will be sufficient cause of cancellation of this application or immediate termination of employment if I am employed, whenever it may be discovered.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "From Month",
+      "answer": "January"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "From Year",
+      "answer": "2024"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "To Month",
+      "answer": "Present"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "To Year",
+      "answer": "2026"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Where did you first hear about this job?*",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Will you require a reasonable accommodation to complete the hiring process which may include technical testing, virtual and in-person style interviews?",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you available for the entire duration of the internship? (June 1st to August 31st)*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Level of education completed once you’ve graduated?*",
+      "answer": "Master's Degree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Where did you hear about this internship?",
+      "answer": "LinkedIn"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What best describes the type of opportunities you're interested in:*",
+      "answer": "Internship"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "<p>I consent to the retention of my personal data for the purpose of considering me for employment for an additional 2 years (i.e. 4 years total). I understand I may withdraw my consent at any time.</p><div>&nbsp;</div>",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Radius",
+      "answer": "100"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Job Category",
+      "answer": "Internship"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I consent to receive both job alerts and marketing email communications. I may unsubscribe at any time.",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Find jobs for",
+      "answer": "Applied AI & Analytics Summer Intern"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Legal Address:*",
+      "answer": "Los Angeles, CA, USA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you prohibited or limited in your performance of any job duties for a company by any restrictive covenants not to compete, confidentiality agreements or any other contractual obligations?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you local to NYC or the Tri-State area and able to commute in for a Hybrid work schedule?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please specify details from your answer above (example: job board name, employee referrer's name, etc.) (required)",
+      "answer": "Samsung Research America careers page"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please identify your target internship dates. (required)",
+      "answer": "May 10, 2027 to August 20, 2027"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Employee Referral: Were you referred to this position by a Biodesix Team Member? If yes, please state their name or type \"N/A\"*",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Acceptance of Terms and Signature*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Search by Keyword",
+      "answer": "Machine Learning Intern"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Search by Location",
+      "answer": "Los Angeles, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "E-mail Address...",
+      "answer": "gabriellinero@usc.edu"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently employed with a company of Intermountain Health? If YES, discontinue this application at this time and apply internally to be considered for this position. Current caregivers should apply through the internal career site by logging into your Workday account. You can view internal job positions once logged into Workday by searching, \"Browse Jobs\".*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "As a healthcare organization, Intermountain requires immunizations for all employees and volunteers because they protect us and others—patients, members, colleagues, families, and communities—from illness and disease. All new and returning employees must be fully vaccinated according to CDC standards or receive an approved and documented medical or religious exemption before first day of employment. Vaccinations currently required are: MMR, Tdap, Varicella, 2-step TB, Annual Influenza, and Hepatitis B for some jobs. I understand that if selected for employment, I must meet the immunization or exemption requirements for all immunizations as required.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you disqualified from working or volunteering in a federally funded program, i.e. Medicaid, Medicare?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please tell us which race(s) you identify with (select all that apply).*",
+      "answer": "Decline to self identify"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your current class or academic standing?*",
+      "answer": "Graduate Student"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Can you commit to a 12-week summer internship?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have reliable transportation to and from work?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you know anyone currently working at Postman?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you currently employed by Lucid?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a current contractor for Lucid, or any of its entities?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please confirm the number of hours per week you can work and be present in the office location specified in the job description (full-time is 40 hours per week)",
+      "answer": "40"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Where have you most recently worked?",
+      "answer": "Impatico"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "A “U.S. person” is a citizen, legal permanent resident, or legal temporary resident (i.e., a refugee or asylee) of the United States. Which of the following best describes your “U.S. person” status?",
+      "answer": "I am a U.S. person"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Snowflake will process your personal information in accordance with the Snowflake Candidate Privacy Notice.",
+      "answer": "I have read and agree to the Snowflake Candidate Privacy Notice."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Today's Date",
+      "answer": "2025-07-14"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I understand that my application will not be considered if I do not provide a resume or career profile at time of application.*",
+      "answer": "Yes, I understand"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How many days per week can you commit to this internship?",
+      "answer": "5 days"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What excites you most about this internship at OpusClip?",
+      "answer": "What excites me most is the intersection of agentic AI systems and real-world multimodal product impact. At Impatico, I engineered an end-to-end agentic document extraction pipeline processing 1,000+ complex reports, built hybrid retrieval combining vector search and BM25, and drove structured extraction precision from 50% to 80% through regression eval datasets. At EPAM/Baker Hughes, I implemented Model Context Protocol and tool-calling microservices for natural language data querying. OpusClip's work across LLM post-training, multimodal understanding, and agent systems like AgentOpus maps directly onto these experiences. The opportunity to prototype research that ships to millions of creators — where evaluation rigor and latency discipline matter — is exactly the high-stakes, fast-feedback environment I thrive in."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What are your monthly pay expectations in Colombian Pesos?*",
+      "answer": "5,000,000"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your English level?*",
+      "answer": "Native or bilingual proficiency"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you a transitioning service member?",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Preferred Work Location",
+      "answer": "San Diego, CA"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "How many years of relevant consulting or technical experience do you have?*",
+      "answer": "3"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Personal Data  *",
+      "answer": "I consent to the collection and processing of my personal data for the purpose of this job application."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Have you ever been denied access to a nuclear power plant?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any personal interest, financial interest and/or affiliation with any organization(s) that might create a conflict with Ameren's business interests or the position for which you are applying at Ameren?*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have previous utility or energy industry experience?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is the highest level of diploma or education received (Do not include enrollment, only education)?*",
+      "answer": "Master's Degree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your experience working at Jabil?*",
+      "answer": "None"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you interested in relocating for this opportunity?*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What school do you attend?",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What's the most impressive thing you've built? Tell us what it does, your role, and what was hard about it.",
+      "answer": "At Impatico, I engineered an end-to-end agentic document extraction pipeline that processed 1,000+ complex corporate sustainability reports, transforming dense, unstructured PDFs into structured, queryable data. I owned the full stack: hybrid retrieval combining vector search and BM25, LLM-based structured extraction, and an observability layer built on Arize Phoenix and OpenTelemetry to trace every inference call and surface latency bottlenecks and hallucinations. The hardest part was accuracy—early precision sat at 50% due to inconsistent report formats and ambiguous domain language. I built regression eval datasets and iteratively tuned retrieval and prompting strategies, pushing structured extraction precision to 80%. Shipping a system where real business decisions depended on the output quality made every percentage point matter."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which engineering team interests you most?",
+      "answer": "Agent Platform (orchestration, harnesses, evals)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any relatives (1) or persons in any other Covered Relationships (2) that are part of Citi’s (3) Senior Management (4)?(1) Relatives mean spouses, domestic partners, civil union partners, parents, grandparents, great-grandparents, children, grandchildren, great grandchildren, siblings, aunts, great aunts, uncles, great uncles, nieces, great nieces, nephews, great nephews, first cousins, wards or guardians. Relatives also include in-laws and step-relatives in these same relationships.(2) Covered Relationships mean non-relatives involved in a consensual (romantic or intimate) relationship, who may or may not currently share the person’s household.Note-Roommates/flat mates, tenants, and domestic help who share the person’s household are not part of the Covered Relationships.(3) Citi's predecessor companies included but not limited to Citibank, Citicorp, Salomon Brothers, or Smith Barney. (4) Senior Management means Citi’s Board of Directors, CEO, members of the Executive Management Team (EMT), direct reports to the EMT and Section 16 Officers. Additional information is available at www.citigroup.com/citi/about/our_leaders.html*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "To the best of your knowledge, are you a referral of a current Senior Commercial Person (SCP)(1)?(1) SCP is an employee of a commercial (i.e. non-governmental) business organization (other than a Citi employee) who occupies an influential position within a commercial business organization or makes, or has the ability or authority to make, decisions for or on behalf of a commercial business organization in relation to transactions, assets, funds, and/or direction of a commercial business organization in relation to business with Citi. Examples include: a Chief Executive Officer (CEO), the deputy of the CEO, a voting member of the Board of Directors (whether in an executive or non-executive capacity) of an organization; Chief Financial Officer, Chief Legal Officer or General Counsel, Chief Operating Officer, Treasurer, or other persons with similar levels of management responsibilities and authority, or an officer with responsibility to make decisions directing the investments, assets, or transactions for or on behalf of a commercial business organization.*",
+      "answer": "No"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "By selecting yes to this question you confirm that you have read Esri’s Applicant Privacy Notice.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Which term(s) would you like to be considered for?",
+      "answer": "Summer (May - August)"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "College or University",
+      "answer": "University of Southern California"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Current Program Type",
+      "answer": "Master's Degree"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why do you want to join Etched?",
+      "answer": "My work sits exactly at the intersection Etched is targeting: at Impatico I built agentic inference pipelines over 1,000+ documents, instrumenting latency and hallucination tracing with OpenTelemetry and Arize Phoenix to squeeze precision from 50% to 80%; at EPAM/Baker Hughes I implemented MCP tool-calling microservices and real-time anomaly detection on Kafka and Spark catching 95% of invalid records at ingress. Those experiences taught me that inference efficiency is a co-design problem spanning model architecture, numerics, and hardware. Etched's approach—co-designing chips, racks, and software to optimize prefill and decode workloads end-to-end—is exactly the level of abstraction where the highest-leverage gains live, and I want to contribute to closing that loop between model intelligence and silicon execution."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please provide 2-3 bullet points showcasing exceptional ability.",
+      "answer": "• At Impatico, I engineered an end-to-end agentic document extraction pipeline over 1,000+ complex corporate sustainability reports, building hybrid retrieval (vector + BM25) and regression eval datasets that pushed structured data extraction precision from 50% to 80% — demonstrating rigorous closed-loop validation between model behavior and system performance.\n\n• At EPAM/Baker Hughes, I built real-time industrial IoT anomaly detection on Apache Kafka and Apache Spark that caught 95% of invalid sensor records at ingress, and implemented Model Context Protocol (MCP) tool-calling microservices for natural language data querying — bridging low-level data pipelines with high-level inference interfaces.\n\n• At Perficient/American Chemical Society, I redesigned high-throughput Spark pipelines on AWS EMR, reducing end-to-end runtime from 24 hours to under 1 hour and saving $10,000/month — showcasing the ability to identify and eliminate systemic bottlenecks across a complex compute stack."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Are you open to starting full-time immediately after your internship? (either graduated or willing to take time off from school)",
+      "answer": "Yes, I am open to starting full-time immediately after the internship. Having completed my M.S. in Computer Science at USC, I am fully graduated and available to transition directly into a full-time role without any academic obligations."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "SAT or ACT Score",
+      "answer": "N/A"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your desired compensation range?*",
+      "answer": "$30 - $45 per hour"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Why Goaly",
+      "answer": "My work at Impatico — engineering agentic document extraction pipelines and hybrid retrieval systems that pushed structured data precision from 50% to 80% — showed me how much ground remains to be covered in making AI systems reliable and production-ready at scale. Goaly's focus on lowering the cost and time barriers to building proprietary AI maps directly onto problems I've already been attacking: tracing latency bottlenecks with Arize Phoenix and OpenTelemetry, eliminating hallucinations via regression eval datasets, and building real-time IoT anomaly detection on Kafka and Spark at EPAM. Working alongside ex-Meta Superintelligence Labs founders on foundational post-training, RL environments, or inference performance is exactly the depth I want next — and the expectation that strong intern work ships to production or becomes open-source is the kind of ownership I thrive under."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "I understand that any offers of employment may be conditioned, where legally permissible, upon my satisfactory completion of one or more pre-employment screening processes. Additionally, if the physical requirements of the job necessitate, I understand that an offer of employment may also be conditioned upon my satisfactory completion of a pre-employment medical exam.*",
+      "answer": "Yes"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "What is your desired hourly pay rate?*",
+      "answer": "35"
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Please share additional detail for each option you selected above*",
+      "answer": "At Impatico, I engineered an end-to-end agentic document extraction pipeline processing 1,000+ complex corporate sustainability reports, instrumenting tracing with Arize Phoenix and OpenTelemetry to eliminate latency bottlenecks and hallucinations, and built regression eval datasets that improved structured data extraction precision from 50% to 80%. At EPAM Systems supporting Baker Hughes, I built real-time industrial IoT anomaly detection on Apache Kafka and Apache Spark, catching 95% of invalid sensor records at ingress, and implemented Model Context Protocol microservices for natural language data querying. At Perficient for American Chemical Society, I redesigned high-throughput Spark pipelines on AWS EMR, cutting runtime from 24 hours to under 1 hour and saving $10,000/month—directly demonstrating the distributed systems and large-scale data processing expertise Seven Research's ML infrastructure role demands."
+    },
+    {
+      "match_type": "exact",
+      "pattern": "Do you have any outstanding offers or deadlines?*",
+      "answer": "No"
     }
+  ],
+  "field_defaults": {
+    "ai_resume_screening_opt_in": true,
+    "close_personal_relationship": false,
+    "company_client_relationship": false,
+    "previous_employers": "EPAM || Perficient || Impatico",
+    "pursue_cpa": false,
+    "valid_drivers_license": true,
+    "veteran_status": false,
+    "gender": "Male",
+    "race_ethnicity": "Hispanic or Latino",
+    "disability_status": false,
+    "street_address": "3030 Shrine Pl",
+    "address_line_1": "3030 Shrine Pl",
+    "address_line_2": "Apt 212",
+    "apartment": "Apt 212",
+    "zip_code": "90007",
+    "postal_code": "90007",
+    "county": "Los Angeles",
+    "available_start_date": "05/18/2026"
+  },
+  "question_answers": [
+    {
+      "match_type": "contains",
+      "pattern": "valid work permit in the country for which the position resides",
+      "answer": "Yes"
+    }
+  ]
 }

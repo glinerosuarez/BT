@@ -33,12 +33,12 @@ class AnthropicTailoringProvider:
             raise RuntimeError("Anthropic SDK is not installed. Run `pip install -e .`.") from exc
 
         self.model_name = model_name
-        self._client = Anthropic(api_key=api_key)
+        self._client = Anthropic(api_key=api_key, timeout=60.0)
 
     def generate(self, *, profile: TailoringProfile, job_context: TailoringJobContext) -> TailoringResult:
         message = self._client.messages.create(
             model=self.model_name,
-            max_tokens=3000,
+            max_tokens=4096,
             system=_system_prompt(),
             messages=[
                 {
@@ -179,21 +179,61 @@ def _parse_tool_payload(payload: object, *, model_name: str) -> TailoringResult:
         raise RuntimeError("Anthropic returned an empty resume or cover letter.")
     # The tool schema requests a list, but providers occasionally return a single
     # string for this descriptive metadata. Normalize that harmless variant.
-    if isinstance(highlight_requirements, str):
-        highlight_requirements = [highlight_requirements]
+    if highlight_requirements is None:
+        highlight_requirements = ["Role alignment"]
+    elif isinstance(highlight_requirements, str):
+        try:
+            parsed_hr = json.loads(highlight_requirements)
+            if isinstance(parsed_hr, list):
+                highlight_requirements = parsed_hr
+            else:
+                highlight_requirements = [highlight_requirements]
+        except Exception:
+            highlight_requirements = [highlight_requirements]
     if not isinstance(highlight_requirements, list) or not all(
         isinstance(item, str) and item.strip() for item in highlight_requirements
     ):
-        raise RuntimeError("Anthropic returned invalid highlight_requirements.")
+        if isinstance(highlight_requirements, list) and highlight_requirements:
+            highlight_requirements = [str(x).strip() for x in highlight_requirements if str(x).strip()]
+        if not highlight_requirements:
+            highlight_requirements = ["Role alignment"]
+    if evidence_map is None:
+        evidence_map = []
+    elif isinstance(evidence_map, str):
+        try:
+            evidence_map = json.loads(evidence_map)
+        except Exception:
+            evidence_map = [
+                {"job_requirement": "Role alignment", "profile_evidence": evidence_map.strip()}
+            ] if evidence_map.strip() else []
+    if isinstance(evidence_map, dict):
+        if "job_requirement" in evidence_map and "profile_evidence" in evidence_map:
+            evidence_map = [evidence_map]
+        else:
+            evidence_map = [
+                {"job_requirement": str(k), "profile_evidence": str(v)}
+                for k, v in evidence_map.items()
+            ]
     if not isinstance(evidence_map, list):
-        raise RuntimeError("Anthropic returned invalid evidence_map.")
+        evidence_map = []
 
     normalized_evidence: list[dict[str, str]] = []
     for item in evidence_map:
+        if isinstance(item, str) and item.strip():
+            parts = item.split(":", 1)
+            if len(parts) == 2 and parts[0].strip() and parts[1].strip():
+                normalized_evidence.append(
+                    {"job_requirement": parts[0].strip(), "profile_evidence": parts[1].strip()}
+                )
+            else:
+                normalized_evidence.append(
+                    {"job_requirement": "Key requirement", "profile_evidence": item.strip()}
+                )
+            continue
         if not isinstance(item, dict):
             raise RuntimeError("Anthropic returned a non-object evidence_map entry.")
-        job_requirement = str(item.get("job_requirement") or "").strip()
-        profile_evidence = str(item.get("profile_evidence") or "").strip()
+        job_requirement = str(item.get("job_requirement") or item.get("requirement") or "").strip()
+        profile_evidence = str(item.get("profile_evidence") or item.get("evidence") or "").strip()
         if not job_requirement or not profile_evidence:
             raise RuntimeError("Anthropic returned an incomplete evidence_map entry.")
         normalized_evidence.append(

@@ -2314,7 +2314,7 @@ class PipelineIntegrationTests(unittest.TestCase):
         self.assertEqual(notifier.sent, 1)
         row = self.store._conn.execute(
             """
-            SELECT profile_match_label, semantic_match_label, stage2_combined_label, notified
+            SELECT profile_match_label, semantic_match_label, stage2_combined_label, notified, run_id
             FROM jobs
             WHERE id = 1
             """
@@ -2324,6 +2324,28 @@ class PipelineIntegrationTests(unittest.TestCase):
         self.assertEqual(row["semantic_match_label"], "reject")
         self.assertEqual(row["stage2_combined_label"], "review")
         self.assertEqual(int(row["notified"] or 0), 1)
+        self.assertEqual(row["run_id"], 1)
+
+    def test_run_pipeline_assigns_run_id_to_persisted_jobs(self) -> None:
+        payload = [
+            {
+                "id": "job-run-id-1",
+                "url": "https://example.com/jobs/run-id-1",
+                "title": "Data Engineer Intern",
+                "company": "RunCorp",
+                "location": "Remote - US",
+                "posted_at": recent_posted_at(),
+                "description": "OPT/CPT friendly role building data pipelines in Python and SQL.",
+                "skills": ["python", "sql"],
+            }
+        ]
+        with patch("job_hunter.pipeline.build_sources", return_value=[FakeSource(payload)]):
+            with patch("job_hunter.pipeline._build_semantic_shadow_scorer", return_value=FakeSemanticScorer()):
+                outcome = run_pipeline(self.settings, self.store, None)
+        self.assertEqual(outcome.persisted_count, 1)
+        row = self.store._conn.execute("SELECT run_id FROM jobs WHERE title = 'Data Engineer Intern'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(row["run_id"], 1)
 
 
 if __name__ == "__main__":

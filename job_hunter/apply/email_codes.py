@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+from pathlib import Path
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -17,11 +18,12 @@ _GMAIL_API_ROOT = "https://gmail.googleapis.com/gmail/v1/users/me"
 _TOKEN_URL = "https://oauth2.googleapis.com/token"
 _CODE_PATTERNS = (
     re.compile(
-        r"(?:security code|one-time pass code|pass code|verification code|copy and paste this code[^:]*|enter this code[^:]*)[:\s]+([A-Za-z0-9]{4,8})",
+        r"(?:security code|one-time pass code|pass code|verification code|validation code|copy and paste this code[^:]*|enter this code[^:]*)[:\s]+([A-Za-z0-9]{4,8})",
         re.IGNORECASE,
     ),
-    re.compile(r"\b([0-9]{6,8})\b"),
-    re.compile(r"\b([A-Z0-9]{8})\b"),
+    re.compile(r"\n\s*([A-Z0-9]{4,8})\s*\n\s*[-=]+"),
+    re.compile(r"\b([0-9]{5,8})\b"),
+    re.compile(r"\b([A-Z0-9]{5,8})\b"),
     re.compile(r"\b([a-zA-Z0-9]{8})\b"),
 )
 
@@ -30,7 +32,15 @@ _CODE_PATTERNS = (
 class GmailVerificationCodeClient:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self._cached_access_token = settings.apply_gmail_access_token
+        mcp_creds = Path.home() / ".gmail-mcp" / "credentials.json"
+        if mcp_creds.exists():
+            try:
+                with open(mcp_creds) as f:
+                    self._cached_access_token = str(json.load(f).get("access_token") or "").strip()
+            except Exception:
+                self._cached_access_token = settings.apply_gmail_access_token
+        else:
+            self._cached_access_token = settings.apply_gmail_access_token
 
     def is_enabled(self) -> bool:
         if not self.settings.apply_gmail_verification_enabled:
@@ -47,8 +57,8 @@ class GmailVerificationCodeClient:
         return self.poll_for_code(
             recipient_email=recipient_email,
             requested_at=requested_at,
-            sender_filter=self.settings.apply_gmail_sender_filter.strip(),
-            allowed_lengths=(8,),
+            sender_filter="",
+            allowed_lengths=(5, 6, 8),
         )
 
     def poll_for_workday_code(self, *, recipient_email: str, requested_at: datetime) -> str | None:
@@ -76,6 +86,15 @@ class GmailVerificationCodeClient:
         sender_filter: str = "",
         allowed_lengths: tuple[int, ...] = (8,),
     ) -> str | None:
+        otp_file = Path("/tmp/job_hunter_latest_otp.txt")
+        if otp_file.exists():
+            try:
+                code = otp_file.read_text().strip()
+                if code and len(code) in allowed_lengths:
+                    otp_file.unlink(missing_ok=True)
+                    return code
+            except Exception:
+                pass
         deadline = time.monotonic() + max(self.settings.apply_gmail_poll_timeout_seconds, 1)
         while time.monotonic() < deadline:
             code = self._fetch_recent_code(
@@ -184,6 +203,24 @@ class GmailVerificationCodeClient:
         refresh_token = self.settings.apply_gmail_refresh_token or ""
         client_id = self.settings.apply_gmail_client_id or ""
         client_secret = self.settings.apply_gmail_client_secret or ""
+        mcp_creds_path = Path.home() / ".gmail-mcp" / "credentials.json"
+        mcp_keys_path = Path.home() / ".gmail-mcp" / "gcp-oauth.keys.json"
+        if mcp_creds_path.exists() and mcp_keys_path.exists():
+            try:
+                with open(mcp_creds_path) as f:
+                    c_data = json.load(f)
+                with open(mcp_keys_path) as f:
+                    k_data = json.load(f)
+                client_info = k_data.get("installed") or k_data.get("web") or k_data
+                client_id = str(client_info.get("client_id") or client_id)
+                client_secret = str(client_info.get("client_secret") or client_secret)
+                refresh_token = str(c_data.get("refresh_token") or refresh_token)
+                cached_acc = str(c_data.get("access_token") or "").strip()
+                if cached_acc and not force_refresh:
+                    self._cached_access_token = cached_acc
+                    return cached_acc
+            except Exception:
+                pass
         if not (refresh_token and client_id and client_secret):
             raise RuntimeError("Gmail verification is enabled but no Gmail OAuth credentials are configured.")
         payload = urlencode(
@@ -209,9 +246,20 @@ class GmailVerificationCodeClient:
         if not token:
             raise RuntimeError("Gmail token refresh did not return an access token.")
         self._cached_access_token = token
+        if mcp_creds_path.exists():
+            try:
+                with open(mcp_creds_path) as f:
+                    c_data = json.load(f)
+                c_data["access_token"] = token
+                with open(mcp_creds_path, "w") as f:
+                    json.dump(c_data, f, indent=2)
+            except Exception:
+                pass
         return token
 
     def _has_refresh_credentials(self) -> bool:
+        if (Path.home() / ".gmail-mcp" / "credentials.json").exists() and (Path.home() / ".gmail-mcp" / "gcp-oauth.keys.json").exists():
+            return True
         return bool(
             self.settings.apply_gmail_refresh_token
             and self.settings.apply_gmail_client_id
@@ -219,7 +267,7 @@ class GmailVerificationCodeClient:
         )
 
 
-def extract_verification_code(text: str, *, allowed_lengths: tuple[int, ...] = (8,)) -> str | None:
+def extract_verification_code(text: str, *, allowed_lengths: tuple[int, ...] = (5, 6, 8)) -> str | None:
     for pattern in _CODE_PATTERNS:
         for match in pattern.finditer(text):
             code = match.group(1).strip()

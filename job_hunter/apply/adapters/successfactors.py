@@ -106,7 +106,7 @@ _EXTRACT_FIELDS_JS = r"""
   }
 
   // --- 2. Combobox / Picklist Inputs (SuccessFactors custom dropdowns) ---
-  const comboboxes = Array.from(document.querySelectorAll('input[role="combobox"], input.rcmpaginatedselectinput')).filter(isVisible);
+  const comboboxes = Array.from(document.querySelectorAll('input[role="combobox"], input.rcmpaginatedselectinput')).filter(el => isVisible(el) && !el.disabled && !el.readOnly);
   for (const el of comboboxes) {
     const idx = counter++;
     el.setAttribute('data-jh-idx', String(idx));
@@ -144,7 +144,7 @@ _EXTRACT_FIELDS_JS = r"""
 
   // --- 4. Standard Text Inputs & Textareas ---
   const textInputs = Array.from(document.querySelectorAll(
-    'input[type="text"]:not([role="combobox"]):not(.rcmpaginatedselectinput), input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input:not([type]), textarea'
+    'input[type="text"]:not([role="combobox"]):not(.rcmpaginatedselectinput), input[type="password"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input:not([type]), textarea'
   )).filter(el => isVisible(el) && !el.disabled && !el.readOnly);
 
   for (const el of textInputs) {
@@ -244,6 +244,9 @@ class SuccessFactorsAdapter:
         if "successfactors" in query or "career_company=" in query or ("company=" in query and "careers" in path):
             return True
 
+        if "eightfold.ai" in host or host.endswith("microsoft.com"):
+            return False
+
         if page is not None:
             checker = getattr(page, "detect_successfactors", None)
             if callable(checker):
@@ -256,7 +259,6 @@ class SuccessFactorsAdapter:
                     "successfactors",
                     "rcmcareer",
                     "jobs2web",
-                    "dialogapplybtn",
                 )):
                     return True
             except Exception:
@@ -280,6 +282,7 @@ class SuccessFactorsAdapter:
         self._wait_for_spa_ready(page)
 
         for attempt in range(15):
+            self._dismiss_cookie_banner(page)
             current_url = getattr(page, "url", "")
 
             # 1. Check for confirmation
@@ -291,6 +294,17 @@ class SuccessFactorsAdapter:
                     confirmation_payload=confirmation,
                     steps=steps,
                     adapter_name=self.adapter_name,
+                )
+
+            # 1b. Check if redirected to root / homepage (expired or closed requisition)
+            parsed_curr = urlparse(current_url)
+            if parsed_curr.path in {"", "/"} and attempt >= 2:
+                return self._blocked(
+                    "job_expired_or_closed",
+                    page,
+                    steps,
+                    question_text="Job requisition expired or redirected to career portal homepage.",
+                    details={"current_url": current_url},
                 )
 
             # 2. Check for login / account requirement
@@ -600,6 +614,12 @@ class SuccessFactorsAdapter:
 
         selector = str(field["selector"])
         field_type = str(field.get("field_type") or "text").strip()
+        try:
+            loc = page.locator(selector).first
+            if loc.count() > 0 and loc.is_disabled():
+                return
+        except Exception:
+            pass
 
         if field_type == "file":
             p = Path(value)
@@ -716,6 +736,14 @@ class SuccessFactorsAdapter:
                         return
             for opt in options:
                 lbl = str(opt.get("label") or "").strip().lower()
+                if normalized in {"usa", "us", "united states", "united states of america"} and (
+                    lbl.startswith("united states (+1)") or lbl == "united states"
+                ):
+                    locator.select_option(label=str(opt["label"]))
+                    self._wait(page, 300)
+                    return
+            for opt in options:
+                lbl = str(opt.get("label") or "").strip().lower()
                 if normalized in lbl or lbl in normalized:
                     locator.select_option(label=str(opt["label"]))
                     self._wait(page, 300)
@@ -766,26 +794,93 @@ class SuccessFactorsAdapter:
     # Navigation & Landing Page helpers
     # ------------------------------------------------------------------
 
+    def _dismiss_cookie_banner(self, page) -> None:
+        evaluator = getattr(page, "evaluate", None)
+        if callable(evaluator):
+            try:
+                evaluator("""() => {
+                    const btn = document.querySelector('#cookie-accept, .cookiemanageracceptall, [id*="cookie-accept"], #onetrust-accept-btn-handler, #accept-recommended-btn-handler, [id*="onetrust-accept"]');
+                    if (btn) btn.click();
+                    const modal = document.querySelector('#cookieManagerModal');
+                    if (modal) modal.remove();
+                    const backdrop = document.querySelector('.modal-backdrop');
+                    if (backdrop) backdrop.remove();
+                    const sdk = document.querySelector('#onetrust-consent-sdk');
+                    if (sdk) sdk.remove();
+                    const filter = document.querySelector('.onetrust-pc-dark-filter');
+                    if (filter) filter.remove();
+                    const header = document.querySelector('#header');
+                    if (header && header.style.display === 'none') header.style.display = '';
+                }""")
+            except Exception:
+                pass
+
+    def _has_application_fields(self, fields: list[dict[str, object]]) -> bool:
+        for f in fields:
+            ftype = str(f.get("field_type") or "").lower()
+            fname = str(f.get("field_name") or "").lower()
+            flabel = str(f.get("label") or f.get("question_text") or "").lower()
+            if ftype == "file":
+                return True
+            if any(term in fname or term in flabel for term in ("resume", "cv", "first name", "firstname", "last name", "lastname", "authorized", "authorization")):
+                return True
+        return False
+
     def _advance_from_job_landing_page(self, page) -> bool:
         """Click the primary Apply Now button on the job posting detail page."""
+        self._dismiss_cookie_banner(page)
         current_url = getattr(page, "url", "").lower()
-        if "/talentcommunity/apply/" in current_url or "/careers?" in current_url or "/career?" in current_url or "/apply" in current_url or "portalcareer" in current_url:
+        if "jobreqcareer" in current_url or "/talentcommunity/apply/" in current_url or "/apply" in current_url:
+            return False
+        if self._has_application_fields(self._extract_fields(page)):
             return False
 
         for selector in (
+            "a[href*='jobreqcareer']",
             "a.apply",
             "a.dialogApplyBtn",
-            "a[href*='/talentcommunity/apply/']",
+            "a.job-apply",
+            "button[id*='applyButton']",
+            "[id*='applyButton']",
             "button:has-text('Apply now')",
+            "button:has-text('Apply Now')",
             "a:has-text('Apply now')",
             "a:has-text('Apply Now')",
+            "a[href*='/talentcommunity/apply/']",
+            "button:has-text('Apply')",
         ):
             loc = page.locator(selector).first
             try:
-                if loc.count() > 0 and loc.is_visible():
-                    loc.click()
-                    self._wait(page, 1500)
-                    return True
+                if loc.count() > 0:
+                    href = getattr(loc, "get_attribute", lambda _: None)("href") if hasattr(loc, "get_attribute") else None
+                    if href and href.strip() and href != "#" and not href.startswith("javascript:"):
+                        from urllib.parse import urljoin
+                        target_url = urljoin(getattr(page, "url", ""), href)
+                        if hasattr(page, "goto"):
+                            page.goto(target_url, wait_until="domcontentloaded")
+                            self._wait(page, 2000)
+                            return True
+                    if loc.is_visible():
+                        onclick = (getattr(loc, "get_attribute", lambda _: None)("onclick") if hasattr(loc, "get_attribute") else None) or ""
+                        m = re.search(r"window\.location\.href=['\"](.*?)['\"]", onclick)
+                        if m and hasattr(page, "goto"):
+                            target_url = m.group(1)
+                            if not target_url.startswith("http"):
+                                from urllib.parse import urljoin
+                                target_url = urljoin(getattr(page, "url", ""), target_url)
+                            page.goto(target_url, wait_until="domcontentloaded")
+                            self._wait(page, 2000)
+                            return True
+                        loc.click()
+                        self._wait(page, 1000)
+                        try:
+                            manual_opt = page.locator("#applyOption-top-manual, #applyOption-bottom-manual").first
+                            if manual_opt.count() > 0 and manual_opt.is_visible():
+                                manual_opt.click()
+                                self._wait(page, 2500)
+                        except Exception:
+                            pass
+                        return True
             except Exception:
                 pass
         return False
@@ -803,17 +898,36 @@ class SuccessFactorsAdapter:
         return False
 
     def _try_submit(self, page) -> bool:
+        try:
+            dpcs_input = page.locator("#fbclc_dpcsId").first
+            dpcs_link = page.locator("#dataPrivacyId").first
+            if dpcs_input.count() > 0 and dpcs_link.count() > 0 and not (dpcs_input.get_attribute("value") or "").strip():
+                dpcs_link.click()
+                self._wait(page, 1500)
+                for acc_sel in (
+                    "button:has-text('Accept')",
+                    "input[value='Accept']",
+                    "a:has-text('Accept')",
+                    "[id*='accept' i]",
+                ):
+                    acc_btn = page.locator(acc_sel).first
+                    if acc_btn.count() > 0 and acc_btn.is_visible():
+                        acc_btn.click()
+                        self._wait(page, 1000)
+                        break
+        except Exception:
+            pass
         clicker = getattr(page, "submit_application", None)
         if callable(clicker):
             clicker()
             return True
         for selector in (
+            "#fbqa_apply",
             "span.rcmSaveButton:has-text('Apply')",
             "[id*='_submitBtn']",
             "button:has-text('Submit Application')",
             "button:has-text('Submit application')",
             "button:has-text('Submit')",
-            "button:has-text('Apply')",
             "button:has-text('Finish')",
         ):
             loc = page.locator(selector).first
@@ -836,14 +950,41 @@ class SuccessFactorsAdapter:
             res = extractor()
             if res:
                 return dict(res)
+        current_url = str(getattr(page, "url", "") or "")
+        if "isRedirectToAppSent=true" in current_url or "isredirecttoappsent=true" in current_url.lower():
+            return {"source": "successfactors", "marker": "isRedirectToAppSent=true", "url": current_url}
         try:
-            content = page.content().lower()
+            # Check title first
             title = (getattr(page, "title", lambda: "")() or "").lower()
-            full_text = f"{title} {content}"
+            for marker in _CONFIRMATION_MARKERS:
+                if marker in title:
+                    return {"source": "successfactors", "marker": marker, "url": getattr(page, "url", "")}
+
+            # Check headings and confirmation banners
+            if hasattr(page, "locator"):
+                try:
+                    for sel in ("h1", "h2", "h3", ".confirmation", ".success-message", "[role=alert]", ".alert-success"):
+                        loc = page.locator(sel)
+                        count = getattr(loc, "count", lambda: 0)()
+                        for i in range(count):
+                            nth_fn = getattr(loc, "nth", None)
+                            target = nth_fn(i) if callable(nth_fn) else loc
+                            t = (getattr(target, "inner_text", lambda: "")() or "").lower()
+                            for marker in _CONFIRMATION_MARKERS:
+                                if marker in t:
+                                    return {"source": "successfactors", "marker": marker, "url": getattr(page, "url", "")}
+                except Exception:
+                    pass
+
+            content = page.content().lower()
         except Exception:
             return {}
+
         for marker in _CONFIRMATION_MARKERS:
-            if marker in full_text:
+            if marker in content:
+                # Disallow boilerplate substrings like "application submitted through our career website"
+                if marker == "application submitted" and ("application submitted through" in content or "personal data" in content):
+                    continue
                 return {
                     "source": "successfactors",
                     "marker": marker,
@@ -871,9 +1012,16 @@ class SuccessFactorsAdapter:
         try:
             return page.evaluate(
                 """() => {
+                  const isVisible = (el) => {
+                    if (!el) return false;
+                    const style = window.getComputedStyle(el);
+                    return style.display !== 'none' && style.visibility !== 'hidden' && (el.offsetWidth > 0 || el.offsetHeight > 0);
+                  };
                   const errors = Array.from(document.querySelectorAll(
                     '.has-error, .sapUiErrorMessage, .error, .errorMessage, .invalid-feedback, [aria-invalid="true"]'
-                  )).map(el => el.textContent.trim()).filter(Boolean);
+                  )).filter(isVisible).map(el => el.textContent.trim()).filter(text => {
+                    return text.replace(/[\\ue000-\\uf8ff]/g, '').trim().length > 0;
+                  });
                   return Array.from(new Set(errors));
                 }"""
             )

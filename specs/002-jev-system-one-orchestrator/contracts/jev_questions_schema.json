@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "JevQuestionsSchema",
+  "description": "Schema definition for Jev System One questions bundle",
+  "type": "object",
+  "properties": {
+    "is_sponsorship_eligible": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["noul"] },
+        "instructions": { "type": "string" }
+      },
+      "required": ["type", "instructions"]
+    },
+    "is_degree_eligible": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["noul"] },
+        "instructions": { "type": "string" }
+      },
+      "required": ["type", "instructions"]
+    },
+    "is_term_and_workload_eligible": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["noul"] },
+        "instructions": { "type": "string" }
+      },
+      "required": ["type", "instructions"]
+    },
+    "is_compensation_eligible": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["noul"] },
+        "instructions": { "type": "string" }
+      },
+      "required": ["type", "instructions"]
+    },
+    "is_seniority_eligible": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["noul"] },
+        "instructions": { "type": "string" }
+      },
+      "required": ["type", "instructions"]
+    },
+    "target_profile": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["choice"] },
+        "instructions": { "type": "string" },
+        "criteria": {
+          "type": "object",
+          "additionalProperties": { "type": ["null", "string"] }
+        }
+      },
+      "required": ["type", "instructions", "criteria"]
+    }
+  },
+  "required": [
+    "is_sponsorship_eligible",
+    "is_degree_eligible",
+    "is_term_and_workload_eligible",
+    "is_compensation_eligible",
+    "is_seniority_eligible",
+    "target_profile"
+  ]
+}

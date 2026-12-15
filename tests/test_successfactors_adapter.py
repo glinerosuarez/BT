@@ -51,6 +51,12 @@ class FakeLocator:
     def dispatch_event(self, event: str) -> None:
         pass
 
+    def inner_text(self) -> str:
+        return ""
+
+    def nth(self, index: int):
+        return self
+
     @property
     def first(self):
         return self

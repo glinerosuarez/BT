@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from job_hunter.browser_api import load_browser_api
+from job_hunter.browser_api import load_browser_api, wait_for_manual_login
 from job_hunter.config import load_settings
 
 
@@ -25,17 +25,7 @@ def main() -> int:
             page = context.pages[0] if context.pages else context.new_page()
             page.goto(args.url, wait_until="domcontentloaded")
             print(f"RippleMatch browser opened with profile: {profile_path}")
-            print("Log in to RippleMatch in that window, then return here and press Enter (or close the browser window).")
-            try:
-                input()
-            except EOFError:
-                print("No interactive terminal input detected.")
-                print("Please log in to RippleMatch in the browser window. When finished, simply close the browser window.")
-                while context.pages:
-                    try:
-                        context.pages[0].wait_for_timeout(1000)
-                    except Exception:
-                        break
+            wait_for_manual_login(context, "RippleMatch")
             return 0
         finally:
             try:

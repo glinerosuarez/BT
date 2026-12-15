@@ -155,6 +155,7 @@ class BrowserManager:
             channel="chrome",
             headless=self.settings.apply_headless if headless is None else headless,
             user_agent=_DEFAULT_CHROME_USER_AGENT,
+            ignore_default_args=["--no-sandbox"],
             args=[
                 "--lang=en-US",
                 "--disable-translate",
@@ -179,6 +180,8 @@ class BrowserManager:
             return Path(self.settings.linkedin_profile_dir).expanduser()
         if adapter_name in {"handshake", "handshake_fellow"}:
             return Path(self.settings.handshake_profile_dir).expanduser()
+        if adapter_name == "eightfold":
+            return Path(self.settings.eightfold_profile_dir).expanduser()
         return Path(self.settings.apply_browser_profile_dir).expanduser()
 
     def _is_profile_lock_error(self, exc: Exception) -> bool:
