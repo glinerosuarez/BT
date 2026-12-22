@@ -51,6 +51,7 @@ from job_hunter.sources import (
     GreenhouseSource,
     LeverSource,
     VcBoardsSource,
+    WaymoSource,
     WellfoundSource,
     WorkAtAStartupSource,
     LinkedInSource,
@@ -478,8 +479,20 @@ def build_sources(settings: Settings, store: JobStore | None = None) -> list[Sou
                 search_urls=settings.jackandjill_search_urls,
                 profile_dir=settings.jackandjill_profile_dir,
                 headless=getattr(settings, "jackandjill_headless", True),
-                max_results=getattr(settings, "jackandjill_max_results", 25),
+                max_results=getattr(settings, "jackandjill_max_results", 150),
                 page_timeout_seconds=getattr(settings, "jackandjill_page_timeout_seconds", 30),
+                browser_backend=getattr(settings, "browser_backend", "playwright"),
+            )
+        )
+    if getattr(settings, "use_waymo", False) and getattr(settings, "waymo_search_urls", []):
+        sources.append(
+            WaymoSource(
+                search_urls=settings.waymo_search_urls,
+                headless=getattr(settings, "waymo_headless", True),
+                max_pages=getattr(settings, "waymo_max_pages", 5),
+                max_results=getattr(settings, "waymo_max_results", 100),
+                page_timeout_seconds=getattr(settings, "waymo_page_timeout_seconds", 30),
+                fetch_details=getattr(settings, "waymo_fetch_details", True),
                 browser_backend=getattr(settings, "browser_backend", "playwright"),
             )
         )
@@ -521,6 +534,9 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
     semantic_scorer = _build_semantic_shadow_scorer()
     if semantic_scorer is None:
         raise RuntimeError("semantic_shadow_scorer_required")
+    company_blacklist_regexes = _merge_compiled_patterns(
+        _compile_title_blacklist(getattr(settings, "company_blacklist_patterns", []))
+    )
     title_blacklist_regexes = _merge_compiled_patterns(_compile_title_blacklist(settings.title_blacklist_patterns))
     data_role_title_regexes = _merge_compiled_patterns(
         list(DEFAULT_DATA_ROLE_TITLE_REGEXES.values()),
@@ -679,6 +695,11 @@ def run_pipeline(settings: Settings, store: JobStore, notifier: TelegramNotifier
                 source_stats.rejected_us_scope_count += 1
                 if query_stats is not None:
                     query_stats.rejected_us_scope_count += 1
+                continue
+            if _is_blacklisted_company(job, company_blacklist_regexes):
+                source_stats.rejected_company_blacklist_count += 1
+                if query_stats is not None:
+                    query_stats.rejected_company_blacklist_count += 1
                 continue
             if _is_blacklisted_title(job, title_blacklist_regexes):
                 source_stats.rejected_title_blacklist_count += 1
@@ -1074,6 +1095,16 @@ def _merge_compiled_patterns(*pattern_groups: list[re.Pattern[str]]) -> list[re.
             seen.add(key)
             merged.append(pattern)
     return merged
+
+
+def _is_blacklisted_company(job: JobRecord, patterns: list[re.Pattern[str]]) -> bool:
+    company = job.company or ""
+    if not company:
+        return False
+    for pattern in patterns:
+        if pattern.search(company):
+            return True
+    return False
 
 
 def _is_blacklisted_title(job: JobRecord, patterns: list[re.Pattern[str]]) -> bool:

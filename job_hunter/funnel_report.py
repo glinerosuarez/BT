@@ -56,6 +56,7 @@ def _render_text(report: dict[str, object]) -> str:
                 (
                     "    rejected_internship={rejected_internship_count} "
                     "rejected_us_scope={rejected_us_scope_count} "
+                    "rejected_company_blacklist={rejected_company_blacklist_count} "
                     "rejected_title_blacklist={rejected_title_blacklist_count} "
                     "rejected_data_role={rejected_data_role_count} "
                     "after_stage_1b={after_stage_1b_count}"

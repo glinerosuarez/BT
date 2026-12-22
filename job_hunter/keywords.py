@@ -148,7 +148,13 @@ NON_US_LOCATION_PATTERN = (
 )
 
 US_MAJOR_CITIES_PATTERN = (
-    r"\b(?:austin|seattle|san francisco|san jose|new york|chicago|boston|los angeles|denver|atlanta|dallas|houston)\b"
+    r"\b(?:"
+    r"austin|seattle|bellevue|redmond|kirkland|"
+    r"san francisco|san jose|palo alto|mountain view|menlo park|sunnyvale|cupertino|redwood city|santa clara|san mateo|oakland|berkeley|"
+    r"new york|brooklyn|manhattan|chicago|boston|"
+    r"los angeles|santa monica|culver city|pasadena|irvine|san diego|"
+    r"denver|boulder|atlanta|dallas|houston|plano|pittsburgh|raleigh|durham|miami|ann arbor|salt lake city|arlington|reston|mclean|minneapolis"
+    r")\b"
 )
 
 NEGATIVE_WORK_AUTH_PATTERNS = {

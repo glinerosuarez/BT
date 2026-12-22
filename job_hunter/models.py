@@ -13,6 +13,7 @@ class SourceRunStats:
     after_stage_1a_count: int = 0
     rejected_internship_count: int = 0
     rejected_us_scope_count: int = 0
+    rejected_company_blacklist_count: int = 0
     rejected_title_blacklist_count: int = 0
     rejected_data_role_count: int = 0
     after_stage_1b_count: int = 0

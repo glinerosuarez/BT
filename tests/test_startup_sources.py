@@ -9,15 +9,19 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from job_hunter.config import load_settings
-from job_hunter.pipeline import build_sources
+from job_hunter.pipeline import build_sources, run_pipeline
+from job_hunter.sources.base import SourceConnector
+from job_hunter.storage import JobStore
 from job_hunter.sources.builtin import BuiltInSource, _extract_builtin_cards
 from job_hunter.sources.jackandjill import (
     JackAndJillAccessWallError,
     JackAndJillSource,
     _extract_jobs_from_payload,
+    _goto_with_fallback,
     _raise_for_access_wall as _raise_jackandjill_wall,
 )
 from job_hunter.sources.vc_boards import VcBoardsSource, _extract_getro_jobs
+from job_hunter.sources.waymo import _parse_waymo_job_posting_ld_json, _with_page_param
 from job_hunter.sources.wellfound import WellfoundAccessWallError, WellfoundSource, _raise_for_access_wall
 from job_hunter.sources.workatastartup import WorkAtAStartupSource, _extract_waas_jobs
 
@@ -196,6 +200,45 @@ class StartupSourcesTests(unittest.TestCase):
             self.assertEqual(src.mark_jobs_tracked(["jj-101"]), 0)
             self.assertEqual(src.mark_jobs_tracked([]), 0)
 
+        calls: list[str] = []
+
+        class FakePage:
+            def goto(self, url: str, wait_until: str = "commit") -> None:
+                calls.append(f"{url}:{wait_until}")
+                if len(calls) == 1:
+                    raise TimeoutError("transient")
+
+        _goto_with_fallback(FakePage(), "https://app.jackandjill.ai/jack/dashboard/inbox", TimeoutError)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all(c.endswith(":commit") for c in calls))
+
+    def test_waymo_parses_ld_json_and_page_param(self) -> None:
+        self.assertEqual(
+            _with_page_param("https://careers.withwaymo.com/jobs/search?page=1&query=ml", 3),
+            "https://careers.withwaymo.com/jobs/search?query=ml&page=3",
+        )
+        ld = {
+            "@context": "https://schema.org/",
+            "@type": "JobPosting",
+            "title": "2027 Summer Intern, BS/MS, Machine Learning Engineer",
+            "description": "<p>Build Waymo Driver perception models.</p>",
+            "datePosted": "2026-12-10",
+            "jobLocation": {
+                "address": {
+                    "addressLocality": "Mountain View",
+                    "addressRegion": "CA",
+                    "addressCountry": "United States",
+                }
+            },
+        }
+        parsed = _parse_waymo_job_posting_ld_json(
+            f'<script type="application/ld+json">{json.dumps(ld)}</script>'
+        )
+        self.assertEqual(parsed["title"], "2027 Summer Intern, BS/MS, Machine Learning Engineer")
+        self.assertEqual(parsed["description"], "Build Waymo Driver perception models.")
+        self.assertEqual(parsed["location"], "Mountain View, CA, United States")
+        self.assertEqual(parsed["posted_at"], "2026-12-10")
+
     def test_build_sources_wires_startup_connectors_when_enabled(self) -> None:
         settings = replace(
             load_settings(load_dotenv=False),
@@ -204,10 +247,50 @@ class StartupSourcesTests(unittest.TestCase):
             use_builtin=True,
             use_wellfound=True,
             use_jackandjill=True,
+            use_waymo=True,
         )
         sources = build_sources(settings)
         names = {s.name for s in sources}
-        self.assertTrue({"workatastartup", "vc_boards", "builtin", "wellfound", "jackandjill"}.issubset(names))
+        self.assertTrue(
+            {"workatastartup", "vc_boards", "builtin", "wellfound", "jackandjill", "waymo"}.issubset(names)
+        )
+
+    def test_bare_us_tech_hub_cities_pass_us_scope_gate(self) -> None:
+        class FakeSource(SourceConnector):
+            def __init__(self, rows: list[dict]) -> None:
+                super().__init__(name="jackandjill")
+                self.rows = rows
+
+            def fetch(self, _timeout: int) -> list[dict]:
+                return self.rows
+
+        settings = replace(load_settings(load_dotenv=False), job_target_type="all")
+        store = JobStore(":memory:")
+        rows = [
+            {
+                "source": "jackandjill",
+                "external_id": f"jj-{idx}",
+                "url": f"https://jobs.ashbyhq.com/goaly/{idx}",
+                "title": "AI Infra Engineer -- Early Career",
+                "company": "Goaly AI",
+                "location": city,
+                "posted_at": None,
+                "description": (
+                    "Build distributed machine learning, data engineering, Python, PyTorch, "
+                    "Spark, Kafka, and SQL training infrastructure systems."
+                ),
+                "skills": ["Python", "PyTorch", "CUDA"],
+            }
+            for idx, city in enumerate(("Palo Alto", "Mountain View", "Menlo Park", "Bellevue"), start=1)
+        ]
+        try:
+            with patch("job_hunter.pipeline.build_sources", return_value=[FakeSource(rows)]):
+                outcome = run_pipeline(settings, store, None)
+            stats = outcome.source_stats["jackandjill"]
+            self.assertEqual(stats.rejected_us_scope_count, 0)
+            self.assertEqual(stats.persisted_count, 4)
+        finally:
+            store.close()
 
 
 if __name__ == "__main__":

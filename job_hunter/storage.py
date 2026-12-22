@@ -145,6 +145,7 @@ class JobStore:
                 rejected_job_type_count INTEGER NOT NULL DEFAULT 0,
                 rejected_management_title_count INTEGER NOT NULL DEFAULT 0,
                 rejected_us_scope_count INTEGER NOT NULL,
+                rejected_company_blacklist_count INTEGER NOT NULL DEFAULT 0,
                 rejected_title_blacklist_count INTEGER NOT NULL DEFAULT 0,
                 rejected_data_role_count INTEGER NOT NULL DEFAULT 0,
                 after_stage_1b_count INTEGER NOT NULL DEFAULT 0,
@@ -179,6 +180,7 @@ class JobStore:
                 rejected_job_type_count INTEGER NOT NULL DEFAULT 0,
                 rejected_management_title_count INTEGER NOT NULL DEFAULT 0,
                 rejected_us_scope_count INTEGER NOT NULL,
+                rejected_company_blacklist_count INTEGER NOT NULL DEFAULT 0,
                 rejected_title_blacklist_count INTEGER NOT NULL DEFAULT 0,
                 rejected_data_role_count INTEGER NOT NULL DEFAULT 0,
                 after_stage_1b_count INTEGER NOT NULL DEFAULT 0,
@@ -327,6 +329,7 @@ class JobStore:
         self._ensure_column("source_run_logs", "after_stage_1a_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_run_logs", "rejected_job_type_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_run_logs", "rejected_management_title_count", "INTEGER NOT NULL DEFAULT 0")
+        self._ensure_column("source_run_logs", "rejected_company_blacklist_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_run_logs", "rejected_title_blacklist_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_run_logs", "rejected_data_role_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_run_logs", "after_stage_1b_count", "INTEGER NOT NULL DEFAULT 0")
@@ -343,6 +346,7 @@ class JobStore:
         self._ensure_column("source_query_run_logs", "after_stage_1a_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_query_run_logs", "rejected_job_type_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_query_run_logs", "rejected_management_title_count", "INTEGER NOT NULL DEFAULT 0")
+        self._ensure_column("source_query_run_logs", "rejected_company_blacklist_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_query_run_logs", "rejected_title_blacklist_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_query_run_logs", "rejected_data_role_count", "INTEGER NOT NULL DEFAULT 0")
         self._ensure_column("source_query_run_logs", "after_stage_1b_count", "INTEGER NOT NULL DEFAULT 0")
@@ -903,14 +907,14 @@ class JobStore:
                     rejected_missing_core_fields_count, rejected_age_count,
                     after_stage_1a_count,
                     rejected_internship_count, rejected_job_type_count, rejected_management_title_count,
-                    rejected_us_scope_count, rejected_title_blacklist_count,
+                    rejected_us_scope_count, rejected_company_blacklist_count, rejected_title_blacklist_count,
                     rejected_data_role_count, after_stage_1b_count, rejected_policy_gate_count,
                     after_stage_1c_count,
                     rejected_eligibility_count, rejected_relevance_count, rejected_source_quality_count,
                     recovered_source_quality_count,
                     persisted_count, notified_count, duplicate_count, error_count,
                     dead_token_count, feed_error_count, security_verification_blocked_count
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_log_id,
@@ -924,6 +928,7 @@ class JobStore:
                     stats.rejected_job_type_count,
                     stats.rejected_management_title_count,
                     stats.rejected_us_scope_count,
+                    stats.rejected_company_blacklist_count,
                     stats.rejected_title_blacklist_count,
                     stats.rejected_data_role_count,
                     stats.after_stage_1b_count,
@@ -951,14 +956,14 @@ class JobStore:
                         rejected_missing_core_fields_count, rejected_age_count,
                         after_stage_1a_count,
                         rejected_internship_count, rejected_job_type_count, rejected_management_title_count,
-                        rejected_us_scope_count, rejected_title_blacklist_count,
+                        rejected_us_scope_count, rejected_company_blacklist_count, rejected_title_blacklist_count,
                         rejected_data_role_count, after_stage_1b_count, rejected_policy_gate_count,
                         after_stage_1c_count,
                         rejected_eligibility_count, rejected_relevance_count, rejected_source_quality_count,
                         recovered_source_quality_count,
                         persisted_count, notified_count, duplicate_count, error_count,
                         dead_token_count, feed_error_count, security_verification_blocked_count
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         run_log_id,
@@ -974,6 +979,7 @@ class JobStore:
                         stats.rejected_job_type_count,
                         stats.rejected_management_title_count,
                         stats.rejected_us_scope_count,
+                        stats.rejected_company_blacklist_count,
                         stats.rejected_title_blacklist_count,
                         stats.rejected_data_role_count,
                         stats.after_stage_1b_count,
@@ -1488,7 +1494,7 @@ class JobStore:
             """
             SELECT source_name, fetched_count, normalized_count, rejected_missing_core_fields_count,
                    rejected_age_count, after_stage_1a_count, rejected_internship_count,
-                   rejected_us_scope_count, rejected_title_blacklist_count, rejected_data_role_count,
+                   rejected_us_scope_count, rejected_company_blacklist_count, rejected_title_blacklist_count, rejected_data_role_count,
                    after_stage_1b_count, rejected_policy_gate_count, after_stage_1c_count,
                    rejected_eligibility_count, rejected_relevance_count, rejected_source_quality_count,
                    recovered_source_quality_count, persisted_count,
@@ -1537,6 +1543,7 @@ class JobStore:
                     "after_stage_1a_count": int(row["after_stage_1a_count"] or 0),
                     "rejected_internship_count": int(row["rejected_internship_count"] or 0),
                     "rejected_us_scope_count": int(row["rejected_us_scope_count"] or 0),
+                    "rejected_company_blacklist_count": int(row["rejected_company_blacklist_count"] or 0),
                     "rejected_title_blacklist_count": int(row["rejected_title_blacklist_count"] or 0),
                     "rejected_data_role_count": int(row["rejected_data_role_count"] or 0),
                     "after_stage_1b_count": int(row["after_stage_1b_count"] or 0),

@@ -74,8 +74,8 @@ class JackAndJillSource(SourceConnector):
                 for search_url in self.search_urls:
                     if len(results) >= self.max_results:
                         break
-                    page.goto(search_url, wait_until="domcontentloaded")
-                    for _ in range(16):
+                    _goto_with_fallback(page, search_url, browser_api.timeout_error)
+                    for _ in range(24):
                         page.wait_for_timeout(500)
                         if any(_extract_jobs_from_payload(p, source_detail=search_url) for p in captured_payloads):
                             page.wait_for_timeout(500)
@@ -137,8 +137,8 @@ class JackAndJillSource(SourceConnector):
 
                 page.on("request", _on_request)
                 bootstrap_url = self.search_urls[0] if self.search_urls else "https://app.jackandjill.ai/jack/dashboard/inbox"
-                page.goto(bootstrap_url, wait_until="domcontentloaded")
-                for _ in range(16):
+                _goto_with_fallback(page, bootstrap_url, browser_api.timeout_error)
+                for _ in range(24):
                     page.wait_for_timeout(500)
                     if auth_headers:
                         break
@@ -174,6 +174,15 @@ class JackAndJillSource(SourceConnector):
             finally:
                 context.close()
         return marked
+
+
+def _goto_with_fallback(page: Any, url: str, timeout_error: type[Exception]) -> None:
+    """Navigate with wait_until='commit' and retry once on transient SPA timeout."""
+    try:
+        page.goto(url, wait_until="commit")
+    except timeout_error:
+        LOG.warning("jackandjill_goto_timeout_retry url=%s", url)
+        page.goto(url, wait_until="commit")
 
 
 def _raise_for_access_wall(url: str) -> None:

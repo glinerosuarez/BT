@@ -18,6 +18,7 @@ from job_hunter.sources.rss import RssSource
 from job_hunter.sources.themuse import TheMuseSource
 from job_hunter.sources.usajobs import USAJobsSource
 from job_hunter.sources.vc_boards import VcBoardsSource
+from job_hunter.sources.waymo import WaymoSource
 from job_hunter.sources.wellfound import WellfoundSource
 from job_hunter.sources.workatastartup import WorkAtAStartupSource
 
@@ -42,6 +43,7 @@ __all__ = [
     "TheMuseSource",
     "USAJobsSource",
     "VcBoardsSource",
+    "WaymoSource",
     "WellfoundSource",
     "WorkAtAStartupSource",
 ]

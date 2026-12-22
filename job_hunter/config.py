@@ -146,6 +146,9 @@ DEFAULT_JACKANDJILL_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / "
 DEFAULT_JACKANDJILL_SEARCH_URLS = [
     "https://app.jackandjill.ai/jack/dashboard/inbox",
 ]
+DEFAULT_WAYMO_SEARCH_URLS = [
+    "https://careers.withwaymo.com/jobs/search",
+]
 DEFAULT_RIPPLEMATCH_PROFILE_DIR = str(Path(__file__).resolve().parent.parent / ".ripplematch-profile")
 DEFAULT_RIPPLEMATCH_URLS = [
     "https://app.ripplematch.com/v2/student/recommendations/role/43258c3e",
@@ -172,6 +175,15 @@ DEFAULT_HIRING_CAFE_SEARCH_URLS = [
     "https://hiring.cafe/jobs/backend-engineer-intern-united-states",
     "https://hiring.cafe/jobs/ml-intern-united-states",
     "https://hiring.cafe/jobs/data-platform-intern-united-states",
+]
+DEFAULT_COMPANY_BLACKLIST_PATTERNS = [
+    r"\bbae systems\b",
+    r"\blockheed martin\b",
+    r"\bnorthrop grumman\b",
+    r"\braytheon\b",
+    r"\brtx\b",
+    r"\bgeneral dynamics\b",
+    r"\bl3harris\b",
 ]
 DEFAULT_TITLE_BLACKLIST_PATTERNS = [
     r"\brecruiter\b",
@@ -286,6 +298,7 @@ class Settings:
     github_repo_readmes: list[str]
     ashby_boards: list[str]
     handshake_search_urls: list[str]
+    company_blacklist_patterns: list[str]
     title_blacklist_patterns: list[str]
     data_role_title_patterns: list[str]
     non_data_title_patterns: list[str]
@@ -404,6 +417,13 @@ class Settings:
     jackandjill_headless: bool = True
     jackandjill_max_results: int = 150
     jackandjill_page_timeout_seconds: int = 30
+    use_waymo: bool = False
+    waymo_search_urls: list[str] = field(default_factory=lambda: list(DEFAULT_WAYMO_SEARCH_URLS))
+    waymo_headless: bool = True
+    waymo_max_pages: int = 5
+    waymo_max_results: int = 100
+    waymo_page_timeout_seconds: int = 30
+    waymo_fetch_details: bool = True
 
 
 DEFAULT_DB_PATH = "job_hunter.db"
@@ -503,6 +523,7 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
         github_repo_readmes=github_repo_readmes,
         ashby_boards=ashby_boards,
         handshake_search_urls=handshake_search_urls,
+        company_blacklist_patterns=_env_csv("JOB_HUNTER_COMPANY_BLACKLIST_PATTERNS", DEFAULT_COMPANY_BLACKLIST_PATTERNS),
         title_blacklist_patterns=_env_csv("JOB_HUNTER_TITLE_BLACKLIST_PATTERNS", DEFAULT_TITLE_BLACKLIST_PATTERNS),
         data_role_title_patterns=_env_csv("JOB_HUNTER_DATA_ROLE_TITLE_PATTERNS", DEFAULT_DATA_ROLE_TITLE_PATTERNS),
         non_data_title_patterns=_env_csv("JOB_HUNTER_NON_DATA_TITLE_PATTERNS", DEFAULT_NON_DATA_TITLE_PATTERNS),
@@ -618,4 +639,11 @@ def load_settings(*, load_dotenv: bool = False, dotenv_path: str = ".env") -> Se
         jackandjill_headless=_env_bool("JOB_HUNTER_JACKANDJILL_HEADLESS", True),
         jackandjill_max_results=_env_int("JOB_HUNTER_JACKANDJILL_MAX_RESULTS", 150),
         jackandjill_page_timeout_seconds=_env_int("JOB_HUNTER_JACKANDJILL_PAGE_TIMEOUT_SECONDS", 30),
+        use_waymo=_env_bool("JOB_HUNTER_SOURCE_WAYMO", False),
+        waymo_search_urls=_env_csv("JOB_HUNTER_WAYMO_SEARCH_URLS", DEFAULT_WAYMO_SEARCH_URLS),
+        waymo_headless=_env_bool("JOB_HUNTER_WAYMO_HEADLESS", True),
+        waymo_max_pages=_env_int("JOB_HUNTER_WAYMO_MAX_PAGES", 5),
+        waymo_max_results=_env_int("JOB_HUNTER_WAYMO_MAX_RESULTS", 100),
+        waymo_page_timeout_seconds=_env_int("JOB_HUNTER_WAYMO_PAGE_TIMEOUT_SECONDS", 30),
+        waymo_fetch_details=_env_bool("JOB_HUNTER_WAYMO_FETCH_DETAILS", True),
     )
