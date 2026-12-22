@@ -639,7 +639,11 @@ class SuccessFactorsAdapter:
         elif field_type == "combobox":
             locator = page.locator(selector)
             locator.scroll_into_view_if_needed()
-            locator.click()
+            if (locator.get_attribute("aria-expanded") or "").lower() != "true":
+                try:
+                    locator.click(timeout=5000)
+                except Exception:
+                    locator.click(force=True)
             self._wait(page, 500)
             normalized = value.strip().lower()
             tokens = [t for t in re.split(r"[\s/,'\-]+", normalized) if len(t) > 2 and t not in {"the", "and", "for", "with", "have"}]
@@ -757,27 +761,34 @@ class SuccessFactorsAdapter:
         elif field_type == "radio-group":
             normalized = value.strip().lower()
             options = list(field.get("options") or [])
+
+            def _select_radio(opt_selector: str) -> None:
+                loc = page.locator(opt_selector)
+                try:
+                    loc.check(force=True)
+                except Exception:
+                    loc.evaluate(
+                        "(el) => { el.checked = true; el.dispatchEvent(new Event('click', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }"
+                    )
+                self._wait(page, 200)
+
             for opt in options:
                 lbl = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if lbl == normalized:
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 200)
+                    _select_radio(str(opt["selector"]))
                     return
             for opt in options:
                 lbl = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if normalized in {"true", "1", "yes", "on"} and lbl == "yes":
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 200)
+                    _select_radio(str(opt["selector"]))
                     return
                 if normalized in {"false", "0", "no", "off"} and lbl == "no":
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 200)
+                    _select_radio(str(opt["selector"]))
                     return
             for opt in options:
                 lbl = str(opt.get("label") or opt.get("value") or "").strip().lower()
                 if normalized in lbl or lbl in normalized:
-                    page.locator(str(opt["selector"])).check(force=True)
-                    self._wait(page, 200)
+                    _select_radio(str(opt["selector"]))
                     return
 
         elif field_type == "checkbox":

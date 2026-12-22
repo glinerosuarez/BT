@@ -256,7 +256,7 @@ class GreenhouseAdapter:
                     filled_count,
                 )
             try:
-                self._set_field(page, field, resolution.answer)
+                self._set_field(page, field, resolution.answer, resolver=resolver)
             except RuntimeError as exc:
                 return (
                     self._blocked(
@@ -460,7 +460,7 @@ class GreenhouseAdapter:
             """
         )
 
-    def _set_field(self, page, field: dict[str, object], value: str) -> None:
+    def _set_field(self, page, field: dict[str, object], value: str, *, resolver: AnswerResolver | None = None) -> None:
         setter = getattr(page, "set_field", None)
         if callable(setter):
             setter(field, value)
@@ -552,6 +552,33 @@ class GreenhouseAdapter:
                             pass
                 if option is not None:
                     break
+            if option is None and resolver is not None:
+                try:
+                    input_locator.fill("")
+                    page.wait_for_timeout(200)
+                    available_options: list[str] = []
+                    for opt_loc in page.locator('[role="option"]:visible, .select__option:visible').all():
+                        txt = (opt_loc.text_content() or "").strip()
+                        if txt and txt not in available_options:
+                            available_options.append(txt)
+                    if available_options:
+                        re_resolved = resolver.resolve(
+                            question_text=str(field.get("question_text") or ""),
+                            field_name=str(field.get("field_name") or ""),
+                            field_type="select-one",
+                            options=available_options,
+                        )
+                        if re_resolved.answer and re_resolved.answer != value:
+                            value = re_resolved.answer
+                            option = self._matching_select_option(
+                                page=page,
+                                value=value,
+                                allow_country_dial_code=is_country_question,
+                                allow_contained_value=is_source_question,
+                                allow_acknowledgement_equivalence=is_consent_question,
+                            )
+                except Exception:
+                    pass
             if option is None:
                 try:
                     input_locator.press("ArrowDown")

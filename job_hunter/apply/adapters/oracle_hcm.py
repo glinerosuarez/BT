@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 from job_hunter.apply.resolver import AnswerResolver, ResolutionError
 from job_hunter.apply.types import Blocker, StepSnapshot, SubmitResult
 
-_ORACLE_HOST_PATTERN = re.compile(r"\.fa\.[^.]+\.oraclecloud\.com$", re.IGNORECASE)
+_ORACLE_HOST_PATTERN = re.compile(r"\.fa\.(?:[^.]+\.)?oraclecloud\.com$", re.IGNORECASE)
 _HCM_PATH_PREFIX = "/hcmUI/CandidateExperience"
 
 _CONFIRMATION_MARKERS = (
@@ -181,6 +181,10 @@ _EXTRACT_FIELDS_JS = r"""
     if (el.getAttribute('role') === 'combobox' || el.classList.contains('cx-select-input')) continue;
     if (el.classList.contains('cx-select-input--auto-suggest') || el.getAttribute('aria-describedby')?.includes('oracle-maps')) continue;
     if (el.type === 'hidden' || el.type === 'file' || el.type === 'radio' || el.type === 'checkbox') continue;
+    const rawName = (el.name || '').toLowerCase();
+    const rawPlaceholder = (el.getAttribute('placeholder') || '').toLowerCase();
+    const rawAria = (el.getAttribute('aria-label') || '').toLowerCase();
+    if (rawName === 'k' || el.type === 'search' || rawPlaceholder.includes('job title or keyword') || rawPlaceholder.includes('search jobs') || rawAria.includes('search jobs')) continue;
     if (el.getAttribute('data-jh-idx')) continue;
     counter++;
     el.setAttribute('data-jh-idx', String(counter));
@@ -297,6 +301,40 @@ class OracleHCMAdapter:
                 return True
         return False
 
+    def _try_follow_oracle_hcm_link(self, page) -> bool:
+        """If on a non-Oracle wrapper page (e.g. Radancy/TalentBrew), follow an embedded Oracle HCM job/apply link."""
+        current_url = str(getattr(page, "url", "") or "")
+        host = urlparse(current_url).netloc.lower()
+        if _ORACLE_HOST_PATTERN.search(host) and _HCM_PATH_PREFIX.lower() in current_url.lower():
+            return False
+        if not hasattr(page, "evaluate") or not hasattr(page, "goto"):
+            return False
+        try:
+            target_url = page.evaluate(
+                """() => {
+                    const anchors = Array.from(document.querySelectorAll('a[href]'));
+                    const matches = [];
+                    for (const a of anchors) {
+                        const href = (a.getAttribute('href') || '').trim();
+                        const lower = href.toLowerCase();
+                        if (lower.includes('oraclecloud.com') && lower.includes('candidateexperience') && lower.includes('/job/')) {
+                            matches.push(href);
+                        }
+                    }
+                    const applyMatch = matches.find(h => h.toLowerCase().includes('/apply'));
+                    return applyMatch || matches[0] || '';
+                }"""
+            )
+        except Exception:
+            return False
+        if not target_url or target_url == current_url:
+            return False
+        try:
+            page.goto(target_url, wait_until="domcontentloaded")
+            return True
+        except Exception:
+            return False
+
     # ------------------------------------------------------------------
     # Main entry point
     # ------------------------------------------------------------------
@@ -352,6 +390,18 @@ class OracleHCMAdapter:
                     steps=steps,
                     adapter_name=self.adapter_name,
                 )
+
+            if self._try_follow_oracle_hcm_link(page):
+                self._wait_for_spa_ready(page)
+                self._wait(page, 3000)
+                steps.append(
+                    StepSnapshot(
+                        step_key="oracle_hcm:follow_embedded_link",
+                        step_label="Follow embedded Oracle HCM apply link",
+                        status="completed",
+                    )
+                )
+                continue
 
             if self._try_click_apply_button(page):
                 self._wait_for_spa_ready(page)
